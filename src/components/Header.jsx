@@ -9,38 +9,52 @@ export default function Header() {
   const firstName = user?.name ? user.name.trim().split(' ')[0] : 'Account';
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line/80 bg-paper/90 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-        <Link to="/" className="flex items-center gap-2.5">
-          <BrandLogo className="h-9 w-9" rounded="rounded-xl" />
-          <div className="leading-tight">
-            <div className="font-display text-lg font-bold tracking-tight text-ink">
+    <header className="sticky top-0 z-40 border-b border-line/80 bg-paper/95 backdrop-blur-md">
+      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-4 sm:h-16 sm:px-6">
+        <Link to="/" className="flex min-w-0 items-center gap-2.5">
+          <BrandLogo className="h-9 w-9 sm:h-10 sm:w-10" rounded="rounded-xl" />
+          <div className="min-w-0 leading-tight">
+            <div className="truncate font-display text-base font-bold tracking-tight text-ink sm:text-lg">
               Oishii Cloud Box
             </div>
             <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted">
               <span
-                className={`h-1.5 w-1.5 rounded-full ${
+                className={`h-1.5 w-1.5 shrink-0 rounded-full ${
                   isOpenNow ? 'bg-matcha' : 'bg-red-600'
                 }`}
               />
-              <span>
+              <span className="truncate">
                 {settings ? (isOpenNow ? 'Kitchen Open' : 'Closed Now') : 'Loading...'}
               </span>
             </div>
           </div>
         </Link>
 
-        <nav className="flex items-center gap-1.5 sm:gap-2.5">
+        {/* Mobile status pill (nav lives in BottomNav on mobile) */}
+        <div
+          className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold sm:hidden ${
+            settings
+              ? isOpenNow
+                ? 'bg-matcha/10 text-matcha'
+                : 'bg-red-100 text-red-700'
+              : 'bg-line/70 text-muted'
+          }`}
+        >
+          {settings ? (isOpenNow ? 'Open' : 'Closed') : '…'}
+        </div>
+
+        {/* Desktop / Tablet Nav */}
+        <nav className="hidden items-center gap-2 sm:flex">
           <Link
             to="/orders"
             className={`inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium transition ${
-              pathname === '/orders'
+              pathname === '/orders' || pathname.startsWith('/order/')
                 ? 'bg-ink text-white'
                 : 'text-ink/80 hover:bg-line/60 hover:text-ink'
             }`}
           >
             <ReceiptText className="h-4 w-4" />
-            <span className="hidden sm:inline">Orders</span>
+            <span>Orders</span>
           </Link>
 
           <Link
@@ -52,15 +66,15 @@ export default function Header() {
             }`}
           >
             <User className="h-4 w-4" />
-            <span className="hidden sm:inline">{firstName}</span>
+            <span className="max-w-[110px] truncate">{firstName}</span>
           </Link>
 
           <Link
             to="/checkout"
-            className="relative inline-flex items-center gap-2 rounded-full bg-vermilion px-3.5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-vermilion-dark"
+            className="relative inline-flex items-center gap-2 rounded-full bg-vermilion px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-vermilion-dark"
           >
             <ShoppingBag className="h-4 w-4" />
-            <span className="hidden sm:inline">Cart</span>
+            <span>Cart</span>
             {cartCount > 0 && (
               <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-white px-1.5 text-xs font-bold text-vermilion">
                 {cartCount}

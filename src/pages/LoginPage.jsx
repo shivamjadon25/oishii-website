@@ -61,13 +61,17 @@ export default function LoginPage() {
           }
         },
       });
+      const btnWidth = Math.min(
+        300,
+        Math.max(220, (googleBtnRef.current.parentElement?.clientWidth || 300) - 4)
+      );
       googleBtnRef.current.innerHTML = '';
       window.google.accounts.id.renderButton(googleBtnRef.current, {
         theme: 'outline',
         size: 'large',
         shape: 'pill',
         text: 'continue_with',
-        width: 300,
+        width: btnWidth,
       });
       return true;
     };
@@ -122,7 +126,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-paper px-4 py-10">
+    <div className="flex min-h-[100dvh] items-center justify-center bg-paper px-4 py-6 sm:py-10">
       <div className="grid w-full max-w-4xl overflow-hidden rounded-3xl border border-line bg-surface shadow-soft md:grid-cols-[1.05fr_1fr]">
         {/* Left Brand Panel */}
         <div className="relative hidden flex-col justify-between bg-ink p-10 text-white md:flex">
@@ -157,22 +161,27 @@ export default function LoginPage() {
 
         {/* Right Auth Card */}
         <div className="flex flex-col justify-center p-6 sm:p-10">
-          <div className="mb-6 flex items-center gap-2.5 md:hidden">
-            <BrandLogo className="h-10 w-10" rounded="rounded-xl" />
-            <span className="font-display text-xl font-bold text-ink">
+          <div className="mb-6 flex flex-col items-center text-center md:hidden">
+            <BrandLogo className="h-24 w-24" rounded="rounded-2xl" />
+            <span className="mt-3 font-display text-2xl font-bold text-ink">
               Oishii Cloud Box
+            </span>
+            <span className="mt-0.5 text-xs font-medium text-muted">
+              Bole Toh, Delicious!
             </span>
           </div>
 
           {step === 'google' && (
-            <div>
-              <h2 className="font-display text-3xl font-bold text-ink">Welcome!</h2>
+            <div className="text-center md:text-left">
+              <h2 className="font-display text-2xl font-bold text-ink sm:text-3xl">
+                Welcome!
+              </h2>
               <p className="mt-2 text-sm text-muted">
                 Sign in with your Google account to browse the menu, save addresses, and
                 track orders live.
               </p>
 
-              <div className="mt-7 flex flex-col items-start">
+              <div className="mt-6 flex flex-col items-center md:items-start">
                 {GOOGLE_CLIENT_ID ? (
                   <div ref={googleBtnRef} className="min-h-[44px]" />
                 ) : (
@@ -238,7 +247,7 @@ export default function LoginPage() {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Your name"
-                    className="mt-1 w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-sm text-ink focus:border-vermilion focus:outline-none focus:ring-2 focus:ring-vermilion/20"
+                    className="mt-1 w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-base text-ink focus:border-vermilion focus:outline-none focus:ring-2 focus:ring-vermilion/20 sm:text-sm"
                   />
                 </div>
 
@@ -257,7 +266,7 @@ export default function LoginPage() {
                     value={deliveryPhone}
                     onChange={(e) => setDeliveryPhone(e.target.value)}
                     placeholder="10-digit mobile number"
-                    className="mt-1 w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-sm text-ink focus:border-vermilion focus:outline-none focus:ring-2 focus:ring-vermilion/20"
+                    className="mt-1 w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-base text-ink focus:border-vermilion focus:outline-none focus:ring-2 focus:ring-vermilion/20 sm:text-sm"
                   />
                 </div>
 
@@ -274,7 +283,7 @@ export default function LoginPage() {
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
                     placeholder="House / flat no., street, area"
-                    className="mt-1 w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-sm text-ink focus:border-vermilion focus:outline-none focus:ring-2 focus:ring-vermilion/20"
+                    className="mt-1 w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-base text-ink focus:border-vermilion focus:outline-none focus:ring-2 focus:ring-vermilion/20 sm:text-sm"
                   />
                 </div>
 
@@ -292,7 +301,7 @@ export default function LoginPage() {
                       value={landmark}
                       onChange={(e) => setLandmark(e.target.value)}
                       placeholder="Near park, school, or shop"
-                      className="mt-1 w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-sm text-ink focus:border-vermilion focus:outline-none focus:ring-2 focus:ring-vermilion/20"
+                      className="mt-1 w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-base text-ink focus:border-vermilion focus:outline-none focus:ring-2 focus:ring-vermilion/20 sm:text-sm"
                     />
                   </div>
                 )}

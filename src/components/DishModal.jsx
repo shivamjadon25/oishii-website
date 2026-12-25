@@ -22,10 +22,10 @@ export default function DishModal({ dish, onClose, onAdd }) {
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg overflow-hidden rounded-t-3xl bg-surface shadow-2xl sm:rounded-3xl"
+        className="flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-surface shadow-2xl sm:rounded-3xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="relative aspect-[16/9] w-full bg-line/40">
+        <div className="relative aspect-[16/9] w-full shrink-0 bg-line/40">
           {dish.image && (
             <img
               src={dish.image}
@@ -33,6 +33,7 @@ export default function DishModal({ dish, onClose, onAdd }) {
               className={`h-full w-full object-cover ${soldOut ? 'grayscale opacity-75' : ''}`}
             />
           )}
+          <span className="absolute left-1/2 top-2 h-1 w-10 -translate-x-1/2 rounded-full bg-white/80 sm:hidden" />
           <button
             type="button"
             onClick={onClose}
@@ -43,7 +44,7 @@ export default function DishModal({ dish, onClose, onAdd }) {
           </button>
         </div>
 
-        <div className="p-5 sm:p-6">
+        <div className="overflow-y-auto p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6">
           <div className="flex items-center justify-between gap-2">
             <DietBadge type={dish.dietType} showLabel />
             <span className="inline-flex items-center gap-1 text-xs font-medium text-muted">
@@ -52,8 +53,10 @@ export default function DishModal({ dish, onClose, onAdd }) {
             </span>
           </div>
 
-          <h2 className="mt-2 font-display text-2xl font-bold text-ink">{dish.name}</h2>
-          <p className="mt-2 text-sm leading-relaxed text-muted">
+          <h2 className="mt-2 font-display text-xl font-bold text-ink sm:text-2xl">
+            {dish.name}
+          </h2>
+          <p className="mt-1.5 text-sm leading-relaxed text-muted">
             {dish.description || 'Freshly prepared to order in our cloud kitchen.'}
           </p>
 
@@ -71,12 +74,12 @@ export default function DishModal({ dish, onClose, onAdd }) {
               onChange={(e) => setNotes(e.target.value)}
               placeholder="e.g. extra spicy, no ginger, extra chopsticks"
               maxLength={140}
-              className="mt-1.5 w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/70 focus:border-vermilion focus:outline-none focus:ring-2 focus:ring-vermilion/20"
+              className="mt-1.5 w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-base text-ink placeholder:text-muted/70 focus:border-vermilion focus:outline-none focus:ring-2 focus:ring-vermilion/20 sm:text-sm"
             />
           </div>
 
-          <div className="mt-6 flex items-center gap-3">
-            <div className="inline-flex items-center rounded-full border border-line bg-paper p-1">
+          <div className="mt-5 flex items-center gap-3">
+            <div className="inline-flex shrink-0 items-center rounded-full border border-line bg-paper p-1">
               <button
                 type="button"
                 onClick={() => setQty((q) => Math.max(1, q - 1))}
@@ -85,7 +88,7 @@ export default function DishModal({ dish, onClose, onAdd }) {
               >
                 <Minus className="h-4 w-4" />
               </button>
-              <span className="min-w-[32px] text-center text-sm font-bold">{qty}</span>
+              <span className="min-w-[28px] text-center text-sm font-bold">{qty}</span>
               <button
                 type="button"
                 onClick={() => setQty((q) => q + 1)}
@@ -103,11 +106,11 @@ export default function DishModal({ dish, onClose, onAdd }) {
                 onAdd(dish, qty, notes);
                 onClose();
               }}
-              className="flex-1 rounded-full bg-vermilion px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-vermilion-dark disabled:cursor-not-allowed disabled:bg-muted/40"
+              className="flex-1 rounded-full bg-vermilion px-4 py-3 text-sm font-semibold text-white shadow-sm transition active:scale-[0.99] hover:bg-vermilion-dark disabled:cursor-not-allowed disabled:bg-muted/40"
             >
               {soldOut
                 ? 'Currently Sold Out'
-                : `Add to Cart · ${formatINR(dish.sellingPrice * qty)}`}
+                : `Add · ${formatINR(dish.sellingPrice * qty)}`}
             </button>
           </div>
         </div>

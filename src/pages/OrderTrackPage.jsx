@@ -121,7 +121,7 @@ export default function OrderTrackPage() {
   );
 
   return (
-    <main className="mx-auto max-w-2xl px-4 pb-16 pt-6 sm:px-6 sm:pt-8">
+    <main className="mx-auto max-w-2xl px-3.5 pb-28 pt-4 sm:px-6 sm:pb-16 sm:pt-8">
       <Link
         to="/orders"
         className="inline-flex items-center gap-1.5 text-sm font-medium text-muted transition hover:text-ink"
@@ -130,7 +130,7 @@ export default function OrderTrackPage() {
         All orders
       </Link>
 
-      <div className="mt-4 rounded-3xl border border-line bg-surface p-6 shadow-card sm:p-8">
+      <div className="mt-3 rounded-2xl border border-line bg-surface p-4 shadow-card sm:mt-4 sm:rounded-3xl sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-vermilion">
@@ -163,15 +163,19 @@ export default function OrderTrackPage() {
             </p>
           </div>
         ) : (
-          <ol className="mt-7 space-y-5">
+          <ol className="mt-6 space-y-0">
             {steps.map((step, idx) => {
               const done = idx <= currentStepIdx;
               const active = idx === currentStepIdx;
+              const isLast = idx === steps.length - 1;
               return (
-                <li key={step.key} className="relative flex items-start gap-3.5">
-                  {idx < steps.length - 1 && (
+                <li
+                  key={step.key}
+                  className={`relative flex items-start gap-3.5 ${isLast ? '' : 'pb-6'}`}
+                >
+                  {!isLast && (
                     <span
-                      className={`absolute left-[11px] top-6 h-8 w-[2px] ${
+                      className={`absolute bottom-0 left-[11px] top-6 w-[2px] ${
                         idx < currentStepIdx ? 'bg-matcha' : 'bg-line'
                       }`}
                     />

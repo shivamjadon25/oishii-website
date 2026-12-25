@@ -61,7 +61,7 @@ export default function AccountPage() {
   const addresses = user?.addresses || [];
 
   return (
-    <main className="mx-auto max-w-4xl px-4 pb-20 pt-6 sm:px-6 sm:pt-8">
+    <main className="mx-auto max-w-4xl px-3.5 pb-28 pt-4 sm:px-6 sm:pb-20 sm:pt-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3.5">
           {user?.avatar && (
@@ -98,7 +98,7 @@ export default function AccountPage() {
         <section className="space-y-4">
           <form
             onSubmit={handleSaveProfile}
-            className="rounded-3xl border border-line bg-surface p-5 shadow-card sm:p-6"
+            className="rounded-2xl border border-line bg-surface p-4 shadow-card sm:rounded-3xl sm:p-6"
           >
             <h2 className="font-display text-lg font-bold text-ink">Profile Details</h2>
 
@@ -113,7 +113,7 @@ export default function AccountPage() {
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-sm text-ink focus:border-vermilion focus:outline-none focus:ring-2 focus:ring-vermilion/20"
+                  className="mt-1 w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-base text-ink focus:border-vermilion focus:outline-none focus:ring-2 focus:ring-vermilion/20 sm:text-sm"
                 />
               </div>
 
@@ -130,7 +130,7 @@ export default function AccountPage() {
                   value={deliveryPhone}
                   onChange={(e) => setDeliveryPhone(e.target.value)}
                   placeholder="Phone number riders should call"
-                  className="mt-1 w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-sm text-ink focus:border-vermilion focus:outline-none focus:ring-2 focus:ring-vermilion/20"
+                  className="mt-1 w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-base text-ink focus:border-vermilion focus:outline-none focus:ring-2 focus:ring-vermilion/20 sm:text-sm"
                 />
                 <p className="mt-1 text-[11px] text-muted">
                   Separate from your login number — riders will call this when delivering.
@@ -179,7 +179,7 @@ export default function AccountPage() {
         </section>
 
         {/* Saved Addresses */}
-        <section className="rounded-3xl border border-line bg-surface p-5 shadow-card sm:p-6">
+        <section className="rounded-2xl border border-line bg-surface p-4 shadow-card sm:rounded-3xl sm:p-6">
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-display text-lg font-bold text-ink">Saved Addresses</h2>
             <button

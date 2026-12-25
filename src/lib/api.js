@@ -27,14 +27,21 @@ export function setAuthToken(token) {
 
 async function request(path, options = {}) {
   const token = getAuthToken();
-  const res = await fetch(`${API_URL}${path}`, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(options.headers || {}),
-    },
-  });
+  let res;
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(options.headers || {}),
+      },
+    });
+  } catch {
+    throw new Error(
+      `Could not reach the server (${API_URL}). If it's hosted on Render, it may be waking up — please wait 15–30 seconds and try again.`
+    );
+  }
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {

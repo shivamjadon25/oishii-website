@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import ActiveOrderBanner from './components/ActiveOrderBanner';
+import BottomNav from './components/BottomNav';
 import BrandLogo from './components/BrandLogo';
 import Header from './components/Header';
 import { StoreProvider, useStore } from './context/StoreContext';
@@ -27,7 +28,7 @@ function AppShell() {
   }
 
   return (
-    <div className="min-h-screen bg-paper text-ink">
+    <div className="min-h-[100dvh] bg-paper text-ink">
       <Header />
       <ActiveOrderBanner />
       <Routes>
@@ -38,6 +39,7 @@ function AppShell() {
         <Route path="/account" element={<AccountPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      <BottomNav />
     </div>
   );
 }

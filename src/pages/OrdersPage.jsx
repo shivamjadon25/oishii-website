@@ -39,11 +39,13 @@ export default function OrdersPage() {
   }
 
   return (
-    <main className="mx-auto max-w-3xl px-4 pb-16 pt-6 sm:px-6 sm:pt-8">
+    <main className="mx-auto max-w-3xl px-3.5 pb-28 pt-4 sm:px-6 sm:pb-16 sm:pt-8">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="font-display text-3xl font-bold text-ink">Order History</h1>
-          <p className="mt-1 text-sm text-muted">
+          <h1 className="font-display text-2xl font-bold text-ink sm:text-3xl">
+            Order History
+          </h1>
+          <p className="mt-1 text-xs text-muted sm:text-sm">
             Updates automatically as the kitchen progresses your orders.
           </p>
         </div>

@@ -57,12 +57,12 @@ export default function MenuPage() {
     : null;
 
   return (
-    <main className="mx-auto max-w-6xl px-4 pb-28 pt-6 sm:px-6 sm:pt-8">
-      {/* Hero Banner */}
-      <section className="overflow-hidden rounded-3xl border border-line bg-ink text-white shadow-soft">
-        <div className="relative grid gap-6 p-6 sm:grid-cols-[1.35fr_1fr] sm:p-10">
+    <main className="mx-auto max-w-6xl px-3.5 pb-40 pt-4 sm:px-6 sm:pb-28 sm:pt-8">
+      {/* Compact Hero Banner */}
+      <section className="overflow-hidden rounded-2xl border border-line bg-ink text-white shadow-soft sm:rounded-3xl">
+        <div className="relative grid gap-5 p-5 sm:grid-cols-[1.35fr_1fr] sm:p-10">
           <div className="flex flex-col justify-center">
-            <div className="inline-flex w-fit items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-white/90 backdrop-blur-sm">
+            <div className="inline-flex w-fit items-center gap-2 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-medium text-white/90 backdrop-blur-sm sm:px-3 sm:text-xs">
               <span
                 className={`h-2 w-2 rounded-full ${
                   isOpenNow ? 'bg-emerald-400' : 'bg-red-400'
@@ -71,26 +71,25 @@ export default function MenuPage() {
               {isOpenNow ? 'Accepting orders now' : 'Kitchen is currently closed'}
             </div>
 
-            <h1 className="mt-4 font-display text-3xl font-bold leading-tight sm:text-5xl">
+            <h1 className="mt-3 font-display text-2xl font-bold leading-tight sm:mt-4 sm:text-4xl lg:text-5xl">
               Fresh Japanese bento, crafted to order.
             </h1>
-            <p className="mt-3 max-w-lg text-sm leading-relaxed text-white/75 sm:text-base">
-              Warm rice bowls, crisp gyoza, and handmade comfort boxes straight from the
-              Oishii Cloud Box kitchen. Order online and pay offline on delivery or pickup.
+            <p className="mt-2 max-w-lg text-xs leading-relaxed text-white/75 sm:mt-3 sm:text-base">
+              Bole Toh, Delicious! Order online and pay offline on delivery or pickup.
             </p>
 
-            <div className="mt-5 flex flex-wrap items-center gap-4 text-xs text-white/80 sm:text-sm">
+            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-white/80 sm:mt-5 sm:text-sm">
               {openLabel && (
                 <span className="inline-flex items-center gap-1.5">
-                  <Clock className="h-4 w-4 text-vermilion" />
+                  <Clock className="h-3.5 w-3.5 text-vermilion sm:h-4 sm:w-4" />
                   {openLabel}
                 </span>
               )}
               {activeCity && (
                 <span className="inline-flex items-center gap-1.5">
-                  <MapPin className="h-4 w-4 text-vermilion" />
+                  <MapPin className="h-3.5 w-3.5 text-vermilion sm:h-4 sm:w-4" />
                   {activeCity.name}
-                  {activeCity.radiusKm ? ` · up to ${activeCity.radiusKm} km` : ''}
+                  {activeCity.radiusKm ? ` · ${activeCity.radiusKm} km` : ''}
                 </span>
               )}
             </div>
@@ -108,15 +107,15 @@ export default function MenuPage() {
 
       {/* Closed Notice */}
       {settings && !isOpenNow && (
-        <div className="mt-5 rounded-2xl border border-amber-300/70 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+        <div className="mt-4 rounded-2xl border border-amber-300/70 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-950 sm:text-sm">
           <strong>Kitchen is currently closed.</strong> You can browse our menu now and place
           your order when we open{openLabel ? ` (${openLabel})` : ''}.
         </div>
       )}
 
       {/* Search & Filters */}
-      <section className="mt-8 space-y-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <section className="mt-5 space-y-3 sm:mt-8 sm:space-y-4">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
           <div className="relative w-full sm:max-w-sm">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <input
@@ -124,7 +123,7 @@ export default function MenuPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search bento, gyoza, ramen..."
-              className="w-full rounded-full border border-line bg-surface py-2.5 pl-10 pr-4 text-sm text-ink placeholder:text-muted/70 shadow-sm focus:border-vermilion focus:outline-none focus:ring-2 focus:ring-vermilion/20"
+              className="w-full rounded-full border border-line bg-surface py-2.5 pl-10 pr-4 text-base text-ink placeholder:text-muted/70 shadow-sm focus:border-vermilion focus:outline-none focus:ring-2 focus:ring-vermilion/20 sm:text-sm"
             />
           </div>
 
@@ -146,13 +145,13 @@ export default function MenuPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+        <div className="-mx-3.5 flex items-center gap-2 overflow-x-auto px-3.5 pb-1 no-scrollbar sm:mx-0 sm:px-0">
           {CATEGORIES.map((cat) => (
             <button
               key={cat}
               type="button"
               onClick={() => setCategory(cat)}
-              className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition ${
+              className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition sm:text-sm ${
                 category === cat
                   ? 'bg-vermilion text-white shadow-sm'
                   : 'border border-line bg-surface text-ink/80 hover:bg-line/50'
@@ -164,14 +163,14 @@ export default function MenuPage() {
         </div>
       </section>
 
-      {/* Menu Grid */}
-      <section className="mt-6">
+      {/* Menu Grid: 1 compact horizontal stack on phones, 2-3 cols on tablet/desktop */}
+      <section className="mt-4 sm:mt-6">
         {menuLoading ? (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
             {[1, 2, 3].map((n) => (
               <div
                 key={n}
-                className="h-80 animate-pulse rounded-2xl border border-line bg-surface/70"
+                className="h-32 animate-pulse rounded-2xl border border-line bg-surface/70 sm:h-80"
               />
             ))}
           </div>
@@ -188,14 +187,14 @@ export default function MenuPage() {
             </button>
           </div>
         ) : filteredDishes.length === 0 ? (
-          <div className="rounded-2xl border border-line bg-surface p-10 text-center">
+          <div className="rounded-2xl border border-line bg-surface p-8 text-center sm:p-10">
             <p className="font-display text-lg font-semibold text-ink">No dishes found</p>
             <p className="mt-1 text-sm text-muted">
               Try clearing your search or switching category filters.
             </p>
           </div>
         ) : (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
             {filteredDishes.map((dish) => (
               <DishCard
                 key={dish.id}

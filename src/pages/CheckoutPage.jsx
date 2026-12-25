@@ -180,7 +180,7 @@ export default function CheckoutPage() {
   }
 
   return (
-    <main className="mx-auto max-w-5xl px-4 pb-16 pt-6 sm:px-6 sm:pt-8">
+    <main className="mx-auto max-w-5xl px-3.5 pb-28 pt-4 sm:px-6 sm:pb-16 sm:pt-8">
       <Link
         to="/"
         className="inline-flex items-center gap-1.5 text-sm font-medium text-muted transition hover:text-ink"
@@ -189,12 +189,14 @@ export default function CheckoutPage() {
         Back to menu
       </Link>
 
-      <h1 className="mt-3 font-display text-3xl font-bold text-ink">Checkout</h1>
+      <h1 className="mt-2 font-display text-2xl font-bold text-ink sm:mt-3 sm:text-3xl">
+        Checkout
+      </h1>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1.2fr_1fr]">
+      <div className="mt-4 grid gap-4 sm:mt-6 sm:gap-6 lg:grid-cols-[1.2fr_1fr]">
         {/* Left: Cart Items & Bill */}
         <section className="space-y-4">
-          <div className="rounded-3xl border border-line bg-surface p-5 shadow-card sm:p-6">
+          <div className="rounded-2xl border border-line bg-surface p-4 shadow-card sm:rounded-3xl sm:p-6">
             <h2 className="font-display text-lg font-bold text-ink">Your Order</h2>
 
             <div className="mt-4 divide-y divide-line">
@@ -271,7 +273,7 @@ export default function CheckoutPage() {
             </div>
           </div>
 
-          <div className="rounded-3xl border border-line bg-surface p-5 shadow-card sm:p-6">
+          <div className="rounded-2xl border border-line bg-surface p-4 shadow-card sm:rounded-3xl sm:p-6">
             <h2 className="font-display text-lg font-bold text-ink">Bill Summary</h2>
             <div className="mt-4 space-y-2.5 text-sm">
               <div className="flex justify-between text-muted">
@@ -303,7 +305,7 @@ export default function CheckoutPage() {
         <section>
           <form
             onSubmit={handleSubmit}
-            className="rounded-3xl border border-line bg-surface p-5 shadow-card sm:p-6"
+            className="rounded-2xl border border-line bg-surface p-4 shadow-card sm:rounded-3xl sm:p-6"
           >
             <h2 className="font-display text-lg font-bold text-ink">Delivery Details</h2>
 
@@ -346,7 +348,7 @@ export default function CheckoutPage() {
                   required
                   value={recipientName}
                   onChange={(e) => setRecipientName(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-sm text-ink focus:border-vermilion focus:outline-none focus:ring-2 focus:ring-vermilion/20"
+                  className="mt-1 w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-base text-ink focus:border-vermilion focus:outline-none focus:ring-2 focus:ring-vermilion/20 sm:text-sm"
                 />
               </div>
 
@@ -364,7 +366,7 @@ export default function CheckoutPage() {
                   value={deliveryPhone}
                   onChange={(e) => setDeliveryPhone(e.target.value)}
                   placeholder="Phone number for this order"
-                  className="mt-1 w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-sm text-ink focus:border-vermilion focus:outline-none focus:ring-2 focus:ring-vermilion/20"
+                  className="mt-1 w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-base text-ink focus:border-vermilion focus:outline-none focus:ring-2 focus:ring-vermilion/20 sm:text-sm"
                 />
               </div>
 
