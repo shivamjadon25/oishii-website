@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Clock, MapPin, User } from 'lucide-react';
+import { Clock, Loader2, MapPin, User } from 'lucide-react';
 import BrandLogo from '../components/BrandLogo';
 import { useStore } from '../context/StoreContext';
 import { googleSignIn } from '../lib/api';
@@ -183,7 +183,10 @@ export default function LoginPage() {
               )}
 
               {busy && (
-                <p className="mt-3 text-xs font-medium text-muted">Signing in...</p>
+                <p className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-muted">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-vermilion" />
+                  Signing in...
+                </p>
               )}
             </div>
 
@@ -254,8 +257,9 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={busy}
-              className="mt-6 w-full rounded-full bg-vermilion py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-vermilion-dark disabled:opacity-60"
+              className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-vermilion py-3.5 text-sm font-bold text-white shadow-sm transition active:scale-[0.99] hover:bg-vermilion-dark disabled:opacity-60"
             >
+              {busy && <Loader2 className="h-4 w-4 animate-spin" />}
               {busy ? 'Saving...' : 'Continue'}
             </button>
           </form>

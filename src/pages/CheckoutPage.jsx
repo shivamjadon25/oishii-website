@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   Bike,
   Info,
+  Loader2,
   MapPin,
   Minus,
   Pencil,
@@ -491,8 +492,9 @@ export default function CheckoutPage() {
             <button
               type="submit"
               disabled={submitting || !isOpenNow || hasUnavailableItem}
-              className="mt-6 w-full rounded-full bg-vermilion py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-vermilion-dark disabled:cursor-not-allowed disabled:bg-muted/40"
+              className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-vermilion py-3.5 text-sm font-bold text-white shadow-sm transition active:scale-[0.99] hover:bg-vermilion-dark disabled:cursor-not-allowed disabled:bg-muted/40"
             >
+              {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
               {submitting
                 ? 'Sending order to kitchen...'
                 : !isOpenNow

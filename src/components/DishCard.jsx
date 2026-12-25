@@ -43,7 +43,7 @@ export default function DishCard({ dish, qtyInCart, onQuickAdd, onUpdateQty, onO
   );
 
   return (
-    <article className="group flex flex-row-reverse items-stretch gap-3 overflow-hidden rounded-2xl border border-line bg-surface p-3 shadow-card transition sm:flex-col sm:gap-0 sm:p-0 sm:hover:-translate-y-0.5 sm:hover:shadow-soft">
+    <article className="animate-fade-up group flex flex-row-reverse items-stretch gap-3 overflow-hidden rounded-2xl border border-line bg-surface p-3 shadow-card transition sm:flex-col sm:gap-0 sm:p-0 sm:hover:-translate-y-0.5 sm:hover:shadow-soft">
       {/* Image: compact square on mobile, full 16:10 banner on tablet/desktop */}
       <button
         type="button"

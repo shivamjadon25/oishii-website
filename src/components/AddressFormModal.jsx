@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { LocateFixed, MapPin, Search, X } from 'lucide-react';
+import { LocateFixed, Loader2, MapPin, Search, X } from 'lucide-react';
 
 const PRESET_LABELS = ['Home', 'Work', 'Other'];
 const DEFAULT_CENTER = { lat: 27.1767, lng: 78.0081 }; // Agra fallback
@@ -273,11 +273,11 @@ export default function AddressFormModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-ink/50 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+      className="animate-fade-in fixed inset-0 z-50 flex items-end justify-center bg-ink/50 p-0 backdrop-blur-xs sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
-        className="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-surface shadow-2xl sm:rounded-3xl"
+        className="animate-sheet-up flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-surface shadow-2xl sm:rounded-3xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -463,8 +463,9 @@ export default function AddressFormModal({
             <button
               type="submit"
               disabled={busy}
-              className="w-full rounded-full bg-vermilion py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-vermilion-dark disabled:opacity-60"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-vermilion py-3.5 text-sm font-bold text-white shadow-sm transition active:scale-[0.99] hover:bg-vermilion-dark disabled:opacity-60"
             >
+              {busy && <Loader2 className="h-4 w-4 animate-spin" />}
               {busy ? 'Saving...' : initial ? 'Update Location' : 'Save Location'}
             </button>
           </form>

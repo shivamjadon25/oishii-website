@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   CheckCircle2,
+  Loader2,
   LogOut,
   MapPin,
   Pencil,
@@ -82,15 +83,6 @@ export default function AccountPage() {
             </p>
           </div>
         </div>
-
-        <button
-          type="button"
-          onClick={signOut}
-          className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-4 py-2 text-sm font-semibold text-ink hover:border-red-300 hover:bg-red-50 hover:text-red-700"
-        >
-          <LogOut className="h-4 w-4" />
-          Sign out
-        </button>
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_1.2fr]">
@@ -153,8 +145,9 @@ export default function AccountPage() {
             <button
               type="submit"
               disabled={saving}
-              className="mt-5 w-full rounded-full bg-vermilion py-2.5 text-sm font-bold text-white transition hover:bg-vermilion-dark disabled:opacity-60"
+              className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-vermilion py-2.5 text-sm font-bold text-white transition active:scale-[0.99] hover:bg-vermilion-dark disabled:opacity-60"
             >
+              {saving && <Loader2 className="h-4 w-4 animate-spin" />}
               {saving ? 'Saving...' : 'Save Changes'}
             </button>
           </form>
@@ -272,6 +265,24 @@ export default function AccountPage() {
             </div>
           )}
         </section>
+      </div>
+
+      {/* Dedicated Sign Out footer card (safe distance from Save actions) */}
+      <div className="mt-6 rounded-2xl border border-line bg-surface p-4 shadow-card sm:flex sm:items-center sm:justify-between sm:rounded-3xl sm:p-5">
+        <div className="mb-3 sm:mb-0">
+          <div className="text-sm font-bold text-ink">Sign out of this device</div>
+          <p className="text-xs text-muted">
+            Your saved addresses and order history remain safe in your account.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={signOut}
+          className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-red-200 bg-red-50 px-5 py-2.5 text-sm font-bold text-red-700 transition active:scale-[0.98] hover:bg-red-100 sm:w-auto"
+        >
+          <LogOut className="h-4 w-4" />
+          Sign out
+        </button>
       </div>
 
       <AddressFormModal

@@ -1,10 +1,10 @@
 import { Link, useLocation } from 'react-router-dom';
-import { ReceiptText, ShoppingBag, User } from 'lucide-react';
+import { LogOut, ReceiptText, ShoppingBag, User } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import BrandLogo from './BrandLogo';
 
 export default function Header() {
-  const { cartCount, isOpenNow, settings, user } = useStore();
+  const { cartCount, isOpenNow, settings, user, signOut } = useStore();
   const { pathname } = useLocation();
   const firstName = user?.name ? user.name.trim().split(' ')[0] : 'Account';
 
@@ -71,16 +71,26 @@ export default function Header() {
 
           <Link
             to="/checkout"
-            className="relative inline-flex items-center gap-2 rounded-full bg-vermilion px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-vermilion-dark"
+            className="relative inline-flex items-center gap-2 rounded-full bg-vermilion px-4 py-2 text-sm font-semibold text-white shadow-sm transition active:scale-95 hover:bg-vermilion-dark"
           >
             <ShoppingBag className="h-4 w-4" />
             <span>Cart</span>
             {cartCount > 0 && (
-              <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-white px-1.5 text-xs font-bold text-vermilion">
+              <span className="animate-pop inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-white px-1.5 text-xs font-bold text-vermilion">
                 {cartCount}
               </span>
             )}
           </Link>
+
+          <button
+            type="button"
+            onClick={signOut}
+            title="Sign out"
+            aria-label="Sign out"
+            className="ml-1 inline-flex h-9 w-9 items-center justify-center rounded-full border border-line bg-surface text-muted transition hover:border-red-200 hover:bg-red-50 hover:text-red-700"
+          >
+            <LogOut className="h-4 w-4" />
+          </button>
         </nav>
       </div>
     </header>
