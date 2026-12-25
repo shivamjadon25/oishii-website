@@ -8,13 +8,6 @@ import LocationPickerModal from '../components/LocationPickerModal';
 import { useStore } from '../context/StoreContext';
 import { formatTime12h } from '../lib/format';
 
-const DIET_FILTERS = [
-  { key: 'all', label: 'All' },
-  { key: 'veg', label: 'Veg' },
-  { key: 'egg', label: 'Egg' },
-  { key: 'non-veg', label: 'Non-Veg' },
-];
-
 export default function MenuPage() {
   const {
     user,
@@ -32,7 +25,6 @@ export default function MenuPage() {
   } = useStore();
 
   const [category, setCategory] = useState('All');
-  const [diet, setDiet] = useState('all');
   const [search, setSearch] = useState('');
   const [selectedDish, setSelectedDish] = useState(null);
 
@@ -57,7 +49,6 @@ export default function MenuPage() {
     const q = search.trim().toLowerCase();
     return dishes.filter((d) => {
       if (category !== 'All' && d.category !== category) return false;
-      if (diet !== 'all' && d.dietType !== diet) return false;
       if (
         q &&
         !d.name.toLowerCase().includes(q) &&
@@ -68,7 +59,7 @@ export default function MenuPage() {
       }
       return true;
     });
-  }, [dishes, category, diet, search]);
+  }, [dishes, category, search]);
 
   const openLabel = settings?.operatingHours
     ? `${formatTime12h(settings.operatingHours.openTime)} – ${formatTime12h(
@@ -160,7 +151,7 @@ export default function MenuPage() {
 
       {/* Search & Filters */}
       <section className="mt-5 space-y-3 sm:mt-6 sm:space-y-3.5">
-        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center justify-between gap-3">
           <div className="relative w-full sm:max-w-sm">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <input
@@ -171,23 +162,10 @@ export default function MenuPage() {
               className="w-full rounded-full border border-line bg-surface py-2.5 pl-10 pr-4 text-base text-ink placeholder:text-muted/70 shadow-sm focus:border-vermilion focus:outline-none focus:ring-2 focus:ring-vermilion/20 sm:text-sm"
             />
           </div>
-
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-            {DIET_FILTERS.map((f) => (
-              <button
-                key={f.key}
-                type="button"
-                onClick={() => setDiet(f.key)}
-                className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
-                  diet === f.key
-                    ? 'border-ink bg-ink text-white'
-                    : 'border-line bg-surface text-muted hover:border-ink/30 hover:text-ink'
-                }`}
-              >
-                {f.label}
-              </button>
-            ))}
-          </div>
+          <span className="hidden shrink-0 items-center gap-1.5 rounded-full border border-matcha/30 bg-matcha/10 px-3 py-1.5 text-xs font-semibold text-matcha sm:inline-flex">
+            <span className="h-2 w-2 rounded-full bg-matcha" />
+            100% Pure Veg
+          </span>
         </div>
 
         {categories.length > 1 && (
