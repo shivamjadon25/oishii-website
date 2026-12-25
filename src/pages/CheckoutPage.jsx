@@ -166,7 +166,7 @@ export default function CheckoutPage() {
         </div>
         <h1 className="mt-5 font-display text-2xl font-bold text-ink">Your cart is empty</h1>
         <p className="mt-2 text-sm text-muted">
-          Add some freshly prepared bento or sides from our menu to get started.
+          Add something delicious from our menu to get started.
         </p>
         <Link
           to="/"

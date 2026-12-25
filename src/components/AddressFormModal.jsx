@@ -1,50 +1,247 @@
-import { useEffect, useState } from 'react';
-import { X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { LocateFixed, MapPin, Search, X } from 'lucide-react';
 
-const LABELS = ['Home', 'Work', 'Other'];
+const PRESET_LABELS = ['Home', 'Work', 'Other'];
+const DEFAULT_CENTER = { lat: 27.1767, lng: 78.0081 }; // Agra fallback
+
+async function reverseGeocode(lat, lng) {
+  try {
+    const resp = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?format=json&lat=${encodeURIComponent(
+        lat
+      )}&lon=${encodeURIComponent(lng)}&zoom=18&addressdetails=1`,
+      { headers: { Accept: 'application/json' } }
+    );
+    if (!resp.ok) return '';
+    const data = await resp.json();
+    return data?.display_name || '';
+  } catch {
+    return '';
+  }
+}
+
+async function searchPlaces(query) {
+  try {
+    const resp = await fetch(
+      `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(
+        query
+      )}&limit=4&addressdetails=1`,
+      { headers: { Accept: 'application/json' } }
+    );
+    if (!resp.ok) return [];
+    const data = await resp.json();
+    return Array.isArray(data) ? data : [];
+  } catch {
+    return [];
+  }
+}
 
 export default function AddressFormModal({
   open,
   initial,
   defaultDeliveryPhone = '',
+  defaultCoords = null,
+  autoLocate = false,
   onClose,
   onSave,
 }) {
+  const mapContainerRef = useRef(null);
+  const mapRef = useRef(null);
+  const markerRef = useRef(null);
+
   const [label, setLabel] = useState('Home');
   const [address, setAddress] = useState('');
   const [landmark, setLandmark] = useState('');
   const [deliveryPhone, setDeliveryPhone] = useState('');
   const [isDefault, setIsDefault] = useState(false);
+  const [coords, setCoords] = useState(DEFAULT_CENTER);
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState([]);
+  const [searching, setSearching] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const [geocoding, setGeocoding] = useState(false);
+  const [locationError, setLocationError] = useState('');
+
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
+  const movePin = useCallback(async (lat, lng, shouldGeocode = true) => {
+    const next = { lat: Number(lat), lng: Number(lng) };
+    setCoords(next);
+    if (mapRef.current && markerRef.current) {
+      markerRef.current.setLatLng([next.lat, next.lng]);
+      mapRef.current.setView([next.lat, next.lng], Math.max(mapRef.current.getZoom(), 16), {
+        animate: true,
+      });
+    }
+    if (shouldGeocode) {
+      setGeocoding(true);
+      const text = await reverseGeocode(next.lat, next.lng);
+      if (text) setAddress(text);
+      setGeocoding(false);
+    }
+  }, []);
+
+  const handleUseCurrentLocation = useCallback(() => {
+    setLocationError('');
+    if (!navigator.geolocation) {
+      setLocationError('Location is not supported by your browser.');
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const { latitude, longitude } = pos.coords;
+        await movePin(latitude, longitude, true);
+        setLocating(false);
+      },
+      (err) => {
+        setLocating(false);
+        if (err.code === 1) {
+          setLocationError(
+            'Location permission denied. Please allow location access or pin your spot on the map.'
+          );
+        } else {
+          setLocationError('Could not get your GPS location. Please tap on the map instead.');
+        }
+      },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+    );
+  }, [movePin]);
+
   useEffect(() => {
     if (!open) return;
+    const startCoords = initial?.coords?.lat
+      ? initial.coords
+      : defaultCoords?.lat
+      ? defaultCoords
+      : DEFAULT_CENTER;
+
     setLabel(initial?.label || 'Home');
     setAddress(initial?.address || '');
     setLandmark(initial?.landmark || '');
     setDeliveryPhone(initial?.deliveryPhone || defaultDeliveryPhone || '');
     setIsDefault(Boolean(initial?.isDefault));
+    setCoords(startCoords);
+    setSearchQuery('');
+    setSearchResults([]);
+    setLocationError('');
     setError('');
-  }, [open, initial, defaultDeliveryPhone]);
+  }, [open, initial, defaultDeliveryPhone, defaultCoords]);
+
+  // Initialize Leaflet map when modal opens
+  useEffect(() => {
+    if (!open) return;
+
+    let timer;
+    const init = () => {
+      if (!window.L || !mapContainerRef.current) {
+        timer = window.setTimeout(init, 150);
+        return;
+      }
+      if (mapRef.current) {
+        mapRef.current.remove();
+        mapRef.current = null;
+      }
+
+      const startCoords = initial?.coords?.lat
+        ? initial.coords
+        : defaultCoords?.lat
+        ? defaultCoords
+        : DEFAULT_CENTER;
+
+      const map = window.L.map(mapContainerRef.current, {
+        center: [startCoords.lat, startCoords.lng],
+        zoom: 15,
+        zoomControl: true,
+      });
+
+      window.L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap',
+        maxZoom: 19,
+      }).addTo(map);
+
+      const marker = window.L.marker([startCoords.lat, startCoords.lng], {
+        draggable: true,
+      }).addTo(map);
+
+      marker.on('dragend', () => {
+        const pos = marker.getLatLng();
+        movePin(pos.lat, pos.lng, true);
+      });
+
+      map.on('click', (e) => {
+        movePin(e.latlng.lat, e.latlng.lng, true);
+      });
+
+      mapRef.current = map;
+      markerRef.current = marker;
+
+      window.setTimeout(() => {
+        map.invalidateSize();
+      }, 200);
+
+      if (autoLocate && !initial) {
+        handleUseCurrentLocation();
+      }
+    };
+
+    init();
+
+    return () => {
+      if (timer) window.clearTimeout(timer);
+      if (mapRef.current) {
+        mapRef.current.remove();
+        mapRef.current = null;
+        markerRef.current = null;
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   if (!open) return null;
+
+  async function handleSearch(e) {
+    e.preventDefault();
+    if (!searchQuery.trim()) return;
+    setSearching(true);
+    const results = await searchPlaces(searchQuery.trim());
+    setSearchResults(results);
+    setSearching(false);
+  }
+
+  async function handleSelectSearchResult(item) {
+    setSearchResults([]);
+    setSearchQuery('');
+    const lat = Number(item.lat);
+    const lng = Number(item.lon);
+    if (Number.isFinite(lat) && Number.isFinite(lng)) {
+      setAddress(item.display_name || '');
+      await movePin(lat, lng, false);
+    }
+  }
 
   async function handleSubmit(e) {
     e.preventDefault();
     setError('');
+    if (!label.trim()) {
+      setError('Please enter a name for this location (e.g. Home, Office).');
+      return;
+    }
     if (!address.trim()) {
-      setError('Please enter the full address.');
+      setError('Please pick a location on the map or enter the full address.');
       return;
     }
     setBusy(true);
     try {
       await onSave({
-        label,
+        label: label.trim(),
         address: address.trim(),
         landmark: landmark.trim(),
         deliveryPhone: deliveryPhone.trim(),
         isDefault,
+        coords,
       });
       onClose();
     } catch (err) {
@@ -60,112 +257,198 @@ export default function AddressFormModal({
       onClick={onClose}
     >
       <div
-        className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl sm:p-6"
+        className="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-surface shadow-2xl sm:rounded-3xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-line sm:hidden" />
-        <div className="flex items-center justify-between">
-          <h2 className="font-display text-xl font-bold text-ink">
-            {initial ? 'Edit Address' : 'Add New Address'}
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-paper text-ink hover:bg-line"
-            aria-label="Close"
-          >
-            <X className="h-4 w-4" />
-          </button>
+        {/* Header */}
+        <div className="shrink-0 border-b border-line px-5 pb-3 pt-3 sm:px-6 sm:pt-5">
+          <div className="mx-auto mb-2.5 h-1 w-10 rounded-full bg-line sm:hidden" />
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-lg font-bold text-ink sm:text-xl">
+              {initial ? 'Edit Location' : 'Add Delivery Location'}
+            </h2>
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-paper text-ink hover:bg-line"
+              aria-label="Close"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
-        <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-          <div>
-            <span className="block text-xs font-semibold text-muted">Save as</span>
-            <div className="mt-1.5 flex flex-wrap gap-2">
-              {LABELS.map((item) => (
+        {/* Scrollable Body */}
+        <div className="overflow-y-auto px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-4 sm:px-6">
+          {/* Search + GPS Row */}
+          <form onSubmit={handleSearch} className="relative flex gap-2">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search area, street, landmark..."
+                className="w-full rounded-xl border border-line bg-paper py-2 pl-9 pr-3 text-base text-ink focus:border-vermilion focus:outline-none focus:ring-2 focus:ring-vermilion/20 sm:text-sm"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={searching}
+              className="shrink-0 rounded-xl bg-ink px-3.5 py-2 text-xs font-semibold text-white hover:bg-ink/90 disabled:opacity-60"
+            >
+              {searching ? '…' : 'Find'}
+            </button>
+          </form>
+
+          {searchResults.length > 0 && (
+            <div className="mt-2 divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface shadow-sm">
+              {searchResults.map((item) => (
                 <button
-                  key={item}
+                  key={item.place_id}
                   type="button"
-                  onClick={() => setLabel(item)}
-                  className={`rounded-full border px-4 py-1.5 text-xs font-semibold transition ${
-                    label === item
-                      ? 'border-ink bg-ink text-white'
-                      : 'border-line bg-paper text-muted hover:text-ink'
-                  }`}
+                  onClick={() => handleSelectSearchResult(item)}
+                  className="flex w-full items-start gap-2 px-3 py-2.5 text-left text-xs text-ink hover:bg-paper"
                 >
-                  {item}
+                  <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-vermilion" />
+                  <span className="line-clamp-2">{item.display_name}</span>
                 </button>
               ))}
             </div>
+          )}
+
+          {/* Interactive Map */}
+          <div className="relative mt-3 overflow-hidden rounded-2xl border border-line bg-line/40">
+            <div ref={mapContainerRef} className="h-48 w-full sm:h-52" />
+            <button
+              type="button"
+              onClick={handleUseCurrentLocation}
+              disabled={locating}
+              className="absolute bottom-2.5 right-2.5 z-[400] inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-2 text-xs font-bold text-vermilion shadow-md ring-1 ring-black/5 transition active:scale-95 hover:bg-paper disabled:opacity-70"
+            >
+              <LocateFixed className={`h-3.5 w-3.5 ${locating ? 'animate-spin' : ''}`} />
+              {locating ? 'Locating...' : 'Use current location'}
+            </button>
           </div>
 
-          <div>
-            <label htmlFor="addr-text" className="block text-xs font-semibold text-muted">
-              Full Address
-            </label>
-            <textarea
-              id="addr-text"
-              rows={3}
-              required
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              placeholder="House / flat no., building, street, area"
-              className="mt-1 w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-base text-ink focus:border-vermilion focus:outline-none focus:ring-2 focus:ring-vermilion/20 sm:text-sm"
-            />
-          </div>
+          <p className="mt-1.5 text-[11px] text-muted">
+            {geocoding
+              ? 'Finding address for pinned location...'
+              : 'Tap anywhere on the map or drag the pin to set your exact spot.'}
+          </p>
 
-          <div>
-            <label htmlFor="addr-landmark" className="block text-xs font-semibold text-muted">
-              Landmark (optional)
-            </label>
-            <input
-              id="addr-landmark"
-              type="text"
-              value={landmark}
-              onChange={(e) => setLandmark(e.target.value)}
-              placeholder="Near park, temple, or shop"
-              className="mt-1 w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-base text-ink focus:border-vermilion focus:outline-none focus:ring-2 focus:ring-vermilion/20 sm:text-sm"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="addr-phone" className="block text-xs font-semibold text-muted">
-              Delivery Phone Number
-            </label>
-            <input
-              id="addr-phone"
-              type="tel"
-              value={deliveryPhone}
-              onChange={(e) => setDeliveryPhone(e.target.value)}
-              placeholder="Phone number for this delivery"
-              className="mt-1 w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-base text-ink focus:border-vermilion focus:outline-none focus:ring-2 focus:ring-vermilion/20 sm:text-sm"
-            />
-          </div>
-
-          <label className="flex cursor-pointer items-center gap-2.5 text-sm text-ink">
-            <input
-              type="checkbox"
-              checked={isDefault}
-              onChange={(e) => setIsDefault(e.target.checked)}
-              className="h-4 w-4 rounded border-line text-vermilion focus:ring-vermilion"
-            />
-            <span>Set as default delivery address</span>
-          </label>
-
-          {error && (
-            <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-800">
-              {error}
+          {locationError && (
+            <div className="mt-2 rounded-xl border border-amber-300/70 bg-amber-50 px-3 py-2 text-xs text-amber-950">
+              {locationError}
             </div>
           )}
 
-          <button
-            type="submit"
-            disabled={busy}
-            className="w-full rounded-full bg-vermilion py-3.5 text-sm font-bold text-white transition hover:bg-vermilion-dark disabled:opacity-60"
-          >
-            {busy ? 'Saving...' : initial ? 'Update Address' : 'Save Address'}
-          </button>
-        </form>
+          <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
+            {/* Location Name */}
+            <div>
+              <label htmlFor="addr-label" className="block text-xs font-semibold text-muted">
+                Location Name
+              </label>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {PRESET_LABELS.map((item) => (
+                  <button
+                    key={item}
+                    type="button"
+                    onClick={() => setLabel(item)}
+                    className={`rounded-full border px-3.5 py-1 text-xs font-semibold transition ${
+                      label === item
+                        ? 'border-ink bg-ink text-white'
+                        : 'border-line bg-paper text-muted hover:text-ink'
+                    }`}
+                  >
+                    {item}
+                  </button>
+                ))}
+              </div>
+              <input
+                id="addr-label"
+                type="text"
+                required
+                value={label}
+                onChange={(e) => setLabel(e.target.value)}
+                placeholder="e.g. Home, Office, Hostel"
+                className="mt-2 w-full rounded-xl border border-line bg-paper px-3.5 py-2 text-base text-ink focus:border-vermilion focus:outline-none focus:ring-2 focus:ring-vermilion/20 sm:text-sm"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="addr-text" className="block text-xs font-semibold text-muted">
+                Full Address
+              </label>
+              <textarea
+                id="addr-text"
+                rows={2}
+                required
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                placeholder="House / flat no., building, street, area"
+                className="mt-1 w-full rounded-xl border border-line bg-paper px-3.5 py-2 text-base text-ink focus:border-vermilion focus:outline-none focus:ring-2 focus:ring-vermilion/20 sm:text-sm"
+              />
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="addr-landmark"
+                  className="block text-xs font-semibold text-muted"
+                >
+                  Landmark (optional)
+                </label>
+                <input
+                  id="addr-landmark"
+                  type="text"
+                  value={landmark}
+                  onChange={(e) => setLandmark(e.target.value)}
+                  placeholder="Near park, shop..."
+                  className="mt-1 w-full rounded-xl border border-line bg-paper px-3.5 py-2 text-base text-ink focus:border-vermilion focus:outline-none focus:ring-2 focus:ring-vermilion/20 sm:text-sm"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="addr-phone" className="block text-xs font-semibold text-muted">
+                  Delivery Phone
+                </label>
+                <input
+                  id="addr-phone"
+                  type="tel"
+                  value={deliveryPhone}
+                  onChange={(e) => setDeliveryPhone(e.target.value)}
+                  placeholder="10-digit number"
+                  className="mt-1 w-full rounded-xl border border-line bg-paper px-3.5 py-2 text-base text-ink focus:border-vermilion focus:outline-none focus:ring-2 focus:ring-vermilion/20 sm:text-sm"
+                />
+              </div>
+            </div>
+
+            <label className="flex cursor-pointer items-center gap-2.5 text-sm text-ink">
+              <input
+                type="checkbox"
+                checked={isDefault}
+                onChange={(e) => setIsDefault(e.target.checked)}
+                className="h-4 w-4 rounded border-line text-vermilion focus:ring-vermilion"
+              />
+              <span>Set as active delivery location</span>
+            </label>
+
+            {error && (
+              <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-800">
+                {error}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={busy}
+              className="w-full rounded-full bg-vermilion py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-vermilion-dark disabled:opacity-60"
+            >
+              {busy ? 'Saving...' : initial ? 'Update Location' : 'Save Location'}
+            </button>
+          </form>
+        </div>
       </div>
     </div>
   );

@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
-import { Clock, MapPin, RefreshCw, Search } from 'lucide-react';
+import { ChevronDown, Clock, MapPin, RefreshCw, Search } from 'lucide-react';
+import AddressFormModal from '../components/AddressFormModal';
 import DishCard from '../components/DishCard';
 import DishModal from '../components/DishModal';
 import FloatingCartBar from '../components/FloatingCartBar';
+import LocationPickerModal from '../components/LocationPickerModal';
 import { useStore } from '../context/StoreContext';
 import { formatTime12h } from '../lib/format';
 
-const CATEGORIES = ['All', 'Bento', 'Ramen', 'Sushi', 'Sides', 'Drinks'];
 const DIET_FILTERS = [
   { key: 'all', label: 'All' },
   { key: 'veg', label: 'Veg' },
@@ -16,6 +17,7 @@ const DIET_FILTERS = [
 
 export default function MenuPage() {
   const {
+    user,
     dishes,
     settings,
     isOpenNow,
@@ -25,12 +27,31 @@ export default function MenuPage() {
     addToCart,
     updateCartItemQty,
     getDishQtyInCart,
+    createAddress,
+    editAddress,
   } = useStore();
 
   const [category, setCategory] = useState('All');
   const [diet, setDiet] = useState('all');
   const [search, setSearch] = useState('');
   const [selectedDish, setSelectedDish] = useState(null);
+
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [addrModalOpen, setAddrModalOpen] = useState(false);
+  const [autoLocate, setAutoLocate] = useState(false);
+
+  const addresses = user?.addresses || [];
+  const activeAddress = addresses.find((a) => a.isDefault) || addresses[0] || null;
+  const activeCity = settings?.serviceCities?.[0];
+  const defaultMapCoords =
+    activeCity && Number.isFinite(activeCity.lat) && Number.isFinite(activeCity.lng)
+      ? { lat: activeCity.lat, lng: activeCity.lng }
+      : null;
+
+  const categories = useMemo(() => {
+    const present = [...new Set(dishes.map((d) => d.category).filter(Boolean))];
+    return ['All', ...present];
+  }, [dishes]);
 
   const filteredDishes = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -49,72 +70,96 @@ export default function MenuPage() {
     });
   }, [dishes, category, diet, search]);
 
-  const activeCity = settings?.serviceCities?.[0];
   const openLabel = settings?.operatingHours
     ? `${formatTime12h(settings.operatingHours.openTime)} – ${formatTime12h(
         settings.operatingHours.closeTime
       )}`
     : null;
 
+  async function handleSelectAddress(addr) {
+    setPickerOpen(false);
+    if (!addr.isDefault) {
+      await editAddress(addr.id, { isDefault: true }).catch(() => {});
+    }
+  }
+
+  async function handleSaveNewAddress(payload) {
+    await createAddress({ ...payload, isDefault: true });
+  }
+
   return (
-    <main className="mx-auto max-w-6xl px-3.5 pb-40 pt-4 sm:px-6 sm:pb-28 sm:pt-8">
-      {/* Compact Hero Banner */}
-      <section className="overflow-hidden rounded-2xl border border-line bg-ink text-white shadow-soft sm:rounded-3xl">
-        <div className="relative grid gap-5 p-5 sm:grid-cols-[1.35fr_1fr] sm:p-10">
-          <div className="flex flex-col justify-center">
-            <div className="inline-flex w-fit items-center gap-2 rounded-full bg-white/10 px-2.5 py-1 text-[11px] font-medium text-white/90 backdrop-blur-sm sm:px-3 sm:text-xs">
+    <main className="mx-auto max-w-6xl px-3.5 pb-40 pt-4 sm:px-6 sm:pb-28 sm:pt-7">
+      {/* Minimal Location & Hours Bar */}
+      <section className="rounded-2xl border border-line bg-surface p-4 shadow-card sm:rounded-3xl sm:p-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          {/* Clickable Delivery Location */}
+          <button
+            type="button"
+            onClick={() => setPickerOpen(true)}
+            className="flex min-w-0 items-start gap-2.5 rounded-2xl bg-paper px-3.5 py-2.5 text-left transition active:scale-[0.99] hover:bg-line/50 sm:max-w-md"
+          >
+            <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-vermilion" />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1 text-xs font-bold text-ink">
+                <span className="truncate">
+                  {activeAddress ? activeAddress.label : 'Select delivery location'}
+                </span>
+                <ChevronDown className="h-3.5 w-3.5 shrink-0 text-muted" />
+              </div>
+              <p className="truncate text-[11px] text-muted sm:text-xs">
+                {activeAddress
+                  ? activeAddress.address
+                  : 'Tap to use GPS or pin on map'}
+              </p>
+            </div>
+          </button>
+
+          {/* Status & Opening Hours */}
+          <div className="flex flex-wrap items-center gap-2 text-xs sm:justify-end">
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-semibold ${
+                isOpenNow
+                  ? 'bg-matcha/10 text-matcha'
+                  : 'bg-red-100 text-red-700'
+              }`}
+            >
               <span
-                className={`h-2 w-2 rounded-full ${
-                  isOpenNow ? 'bg-emerald-400' : 'bg-red-400'
+                className={`h-1.5 w-1.5 rounded-full ${
+                  isOpenNow ? 'bg-matcha' : 'bg-red-600'
                 }`}
               />
-              {isOpenNow ? 'Accepting orders now' : 'Kitchen is currently closed'}
-            </div>
+              {isOpenNow ? 'Open now' : 'Closed now'}
+            </span>
 
-            <h1 className="mt-3 font-display text-2xl font-bold leading-tight sm:mt-4 sm:text-4xl lg:text-5xl">
-              Fresh Japanese bento, crafted to order.
-            </h1>
-            <p className="mt-2 max-w-lg text-xs leading-relaxed text-white/75 sm:mt-3 sm:text-base">
-              Bole Toh, Delicious! Order online and pay offline on delivery or pickup.
-            </p>
-
-            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] text-white/80 sm:mt-5 sm:text-sm">
-              {openLabel && (
-                <span className="inline-flex items-center gap-1.5">
-                  <Clock className="h-3.5 w-3.5 text-vermilion sm:h-4 sm:w-4" />
-                  {openLabel}
-                </span>
-              )}
-              {activeCity && (
-                <span className="inline-flex items-center gap-1.5">
-                  <MapPin className="h-3.5 w-3.5 text-vermilion sm:h-4 sm:w-4" />
-                  {activeCity.name}
-                  {activeCity.radiusKm ? ` · ${activeCity.radiusKm} km` : ''}
-                </span>
-              )}
-            </div>
+            {openLabel && (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-paper px-3 py-1.5 font-medium text-ink">
+                <Clock className="h-3.5 w-3.5 text-vermilion" />
+                {openLabel}
+              </span>
+            )}
           </div>
+        </div>
 
-          <div className="hidden overflow-hidden rounded-2xl sm:block">
-            <img
-              src="https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=900&q=80"
-              alt="Fresh bento bowl"
-              className="h-full max-h-72 w-full object-cover"
-            />
-          </div>
+        <div className="mt-4 border-t border-line/70 pt-3.5">
+          <h1 className="font-display text-xl font-bold tracking-tight text-ink sm:text-2xl">
+            Oishii Cloud Box
+          </h1>
+          <p className="mt-0.5 text-xs text-muted sm:text-sm">
+            Bole Toh, Delicious! Order online &amp; pay offline on delivery or pickup.
+          </p>
         </div>
       </section>
 
       {/* Closed Notice */}
       {settings && !isOpenNow && (
         <div className="mt-4 rounded-2xl border border-amber-300/70 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-950 sm:text-sm">
-          <strong>Kitchen is currently closed.</strong> You can browse our menu now and place
-          your order when we open{openLabel ? ` (${openLabel})` : ''}.
+          <strong>Kitchen is currently closed.</strong> You can browse the menu now and
+          order when we open{openLabel ? ` (${openLabel})` : ''}.
         </div>
       )}
 
       {/* Search & Filters */}
-      <section className="mt-5 space-y-3 sm:mt-8 sm:space-y-4">
+      <section className="mt-5 space-y-3 sm:mt-6 sm:space-y-3.5">
         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
           <div className="relative w-full sm:max-w-sm">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
@@ -122,7 +167,7 @@ export default function MenuPage() {
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search bento, gyoza, ramen..."
+              placeholder="Search menu..."
               className="w-full rounded-full border border-line bg-surface py-2.5 pl-10 pr-4 text-base text-ink placeholder:text-muted/70 shadow-sm focus:border-vermilion focus:outline-none focus:ring-2 focus:ring-vermilion/20 sm:text-sm"
             />
           </div>
@@ -145,25 +190,27 @@ export default function MenuPage() {
           </div>
         </div>
 
-        <div className="-mx-3.5 flex items-center gap-2 overflow-x-auto px-3.5 pb-1 no-scrollbar sm:mx-0 sm:px-0">
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => setCategory(cat)}
-              className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition sm:text-sm ${
-                category === cat
-                  ? 'bg-vermilion text-white shadow-sm'
-                  : 'border border-line bg-surface text-ink/80 hover:bg-line/50'
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
+        {categories.length > 1 && (
+          <div className="-mx-3.5 flex items-center gap-2 overflow-x-auto px-3.5 pb-1 no-scrollbar sm:mx-0 sm:px-0">
+            {categories.map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setCategory(cat)}
+                className={`shrink-0 rounded-full px-4 py-2 text-xs font-semibold transition sm:text-sm ${
+                  category === cat
+                    ? 'bg-vermilion text-white shadow-sm'
+                    : 'border border-line bg-surface text-ink/80 hover:bg-line/50'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+        )}
       </section>
 
-      {/* Menu Grid: 1 compact horizontal stack on phones, 2-3 cols on tablet/desktop */}
+      {/* Menu Grid */}
       <section className="mt-4 sm:mt-6">
         {menuLoading ? (
           <div className="grid gap-3 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
@@ -188,9 +235,13 @@ export default function MenuPage() {
           </div>
         ) : filteredDishes.length === 0 ? (
           <div className="rounded-2xl border border-line bg-surface p-8 text-center sm:p-10">
-            <p className="font-display text-lg font-semibold text-ink">No dishes found</p>
+            <p className="font-display text-lg font-semibold text-ink">
+              {dishes.length === 0 ? 'Menu coming soon' : 'No matching items'}
+            </p>
             <p className="mt-1 text-sm text-muted">
-              Try clearing your search or switching category filters.
+              {dishes.length === 0
+                ? 'Fresh items will appear here as soon as the kitchen adds them.'
+                : 'Try clearing your search or switching filters.'}
             </p>
           </div>
         ) : (
@@ -213,6 +264,32 @@ export default function MenuPage() {
         dish={selectedDish}
         onClose={() => setSelectedDish(null)}
         onAdd={addToCart}
+      />
+      <LocationPickerModal
+        open={pickerOpen}
+        addresses={addresses}
+        activeAddressId={activeAddress?.id}
+        onClose={() => setPickerOpen(false)}
+        onSelectAddress={handleSelectAddress}
+        onAddNew={() => {
+          setPickerOpen(false);
+          setAutoLocate(false);
+          setAddrModalOpen(true);
+        }}
+        onUseCurrentLocation={() => {
+          setPickerOpen(false);
+          setAutoLocate(true);
+          setAddrModalOpen(true);
+        }}
+      />
+      <AddressFormModal
+        open={addrModalOpen}
+        initial={null}
+        autoLocate={autoLocate}
+        defaultCoords={defaultMapCoords}
+        defaultDeliveryPhone={user?.deliveryPhone || user?.phone || ''}
+        onClose={() => setAddrModalOpen(false)}
+        onSave={handleSaveNewAddress}
       />
       <FloatingCartBar />
     </main>
