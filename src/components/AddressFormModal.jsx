@@ -90,23 +90,43 @@ export default function AddressFormModal({
       return;
     }
     setLocating(true);
+
+    const onSuccess = async (pos) => {
+      const { latitude, longitude } = pos.coords;
+      await movePin(latitude, longitude, true);
+      setLocating(false);
+    };
+
+    const onFinalError = (err) => {
+      setLocating(false);
+      if (err.code === 1) {
+        setLocationError(
+          'Location permission denied. Please allow location access in browser settings or tap on the map.'
+        );
+      } else if (err.code === 3) {
+        setLocationError('Location request timed out. Please move near a window or tap on the map.');
+      } else {
+        setLocationError(
+          'Your device could not determine its location right now. Please search above or tap on the map.'
+        );
+      }
+    };
+
     navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        const { latitude, longitude } = pos.coords;
-        await movePin(latitude, longitude, true);
-        setLocating(false);
-      },
+      onSuccess,
       (err) => {
-        setLocating(false);
         if (err.code === 1) {
-          setLocationError(
-            'Location permission denied. Please allow location access or pin your spot on the map.'
-          );
-        } else {
-          setLocationError('Could not get your GPS location. Please tap on the map instead.');
+          onFinalError(err);
+          return;
         }
+        // Fallback to faster Wi-Fi / network location when high-accuracy GPS times out indoors
+        navigator.geolocation.getCurrentPosition(onSuccess, onFinalError, {
+          enableHighAccuracy: false,
+          timeout: 12000,
+          maximumAge: 60000,
+        });
       },
-      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+      { enableHighAccuracy: true, timeout: 8000, maximumAge: 30000 }
     );
   }, [movePin]);
 
