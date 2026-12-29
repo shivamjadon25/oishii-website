@@ -2,6 +2,34 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --c-paper: 250 246 240;
+  --c-paper-deep: 242 234 224;
+  --c-surface: 255 255 255;
+  --c-ink: 26 20 18;
+  --c-muted: 110 96 85;
+  --c-line: 230 219 208;
+  --c-vermilion: 185 28 28;
+  --c-vermilion-dark: 153 27 27;
+  --c-matcha: 35 102 66;
+  --c-amberwarm: 180 83 9;
+  color-scheme: light;
+}
+
+.dark {
+  --c-paper: 21 17 15;
+  --c-paper-deep: 35 29 25;
+  --c-surface: 28 23 20;
+  --c-ink: 246 239 230;
+  --c-muted: 176 161 148;
+  --c-line: 54 45 38;
+  --c-vermilion: 224 62 54;
+  --c-vermilion-dark: 196 45 38;
+  --c-matcha: 74 185 123;
+  --c-amberwarm: 238 168 58;
+  color-scheme: dark;
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
@@ -11,19 +39,41 @@
   }
 
   body {
-    background-color: #faf6f0;
-    color: #1a1412;
+    background-color: rgb(var(--c-paper));
+    color: rgb(var(--c-ink));
     -webkit-tap-highlight-color: transparent;
     background-image:
       radial-gradient(ellipse 65% 42% at 86% -4%, rgba(185, 28, 28, 0.08), transparent 70%),
       radial-gradient(ellipse 50% 35% at 8% 12%, rgba(217, 119, 6, 0.045), transparent 70%);
     background-attachment: fixed;
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+
+  .dark body {
+    background-image:
+      radial-gradient(ellipse 65% 42% at 86% -4%, rgba(224, 62, 54, 0.14), transparent 70%),
+      radial-gradient(ellipse 50% 35% at 8% 12%, rgba(217, 119, 6, 0.06), transparent 70%);
   }
 
   ::selection {
-    background: rgba(185, 28, 28, 0.16);
-    color: #7f1d1d;
+    background: rgba(185, 28, 28, 0.18);
+    color: #991b1b;
   }
+
+  .dark ::selection {
+    background: rgba(224, 62, 54, 0.35);
+    color: #fff5f0;
+  }
+}
+
+/* Smooth full-page crossfade when toggling Light / Dark mode */
+.theme-transition,
+.theme-transition *,
+.theme-transition *::before,
+.theme-transition *::after {
+  transition-property: background-color, border-color, color, fill, stroke, box-shadow !important;
+  transition-duration: 380ms !important;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -40,15 +90,15 @@
 
 /* Signature Hanko seal stamp */
 .hanko-stamp {
-  border: 1.5px solid rgba(185, 28, 28, 0.5);
-  color: #b91c1c;
+  border: 1.5px solid rgb(var(--c-vermilion) / 0.55);
+  color: rgb(var(--c-vermilion));
   letter-spacing: 0.06em;
   transform: rotate(-4deg);
 }
 
 /* Receipt perforated edge */
 .receipt-edge {
-  background-image: linear-gradient(to right, #d4c5b2 55%, transparent 45%);
+  background-image: linear-gradient(to right, rgb(var(--c-line)) 55%, transparent 45%);
   background-size: 8px 1px;
   background-repeat: repeat-x;
   height: 1px;
@@ -189,9 +239,9 @@
 .skeleton-shimmer {
   background: linear-gradient(
     90deg,
-    rgba(230, 219, 208, 0.5) 25%,
-    rgba(255, 255, 255, 0.82) 50%,
-    rgba(230, 219, 208, 0.5) 75%
+    rgb(var(--c-paper-deep)) 25%,
+    rgb(var(--c-surface)) 50%,
+    rgb(var(--c-paper-deep)) 75%
   );
   background-size: 200% 100%;
   animation: shimmer 1.45s ease-in-out infinite;

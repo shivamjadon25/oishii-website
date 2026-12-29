@@ -116,7 +116,7 @@ export default function OrdersPage() {
                 <button
                   type="button"
                   onClick={(e) => handleReorder(e, order)}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-paper-deep px-3.5 py-1.5 text-xs font-bold text-ink transition hover:bg-ink hover:text-white active:scale-95"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-paper-deep px-3.5 py-1.5 text-xs font-bold text-ink transition hover:bg-ink hover:text-paper active:scale-95"
                 >
                   <RotateCcw className="h-3 w-3" />
                   Reorder

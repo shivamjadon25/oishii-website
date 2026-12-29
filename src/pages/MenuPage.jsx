@@ -222,8 +222,8 @@ export default function MenuPage() {
                       className={`relative z-10 shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-semibold transition-colors duration-200 sm:text-sm ${
                         active
                           ? pillStyle.ready
-                            ? 'text-white'
-                            : 'bg-ink text-white'
+                            ? 'text-paper'
+                            : 'bg-ink text-paper'
                           : 'text-muted hover:text-ink'
                       }`}
                     >
@@ -305,7 +305,7 @@ export default function MenuPage() {
                   setSearch('');
                   setCategory('All');
                 }}
-                className="mt-5 rounded-full bg-ink px-5 py-2 text-xs font-semibold text-white transition hover:bg-vermilion"
+                className="mt-5 rounded-full bg-ink px-5 py-2 text-xs font-semibold text-paper transition hover:bg-vermilion hover:text-white"
               >
                 Reset filters
               </button>

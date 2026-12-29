@@ -5,20 +5,24 @@ import {
   Loader2,
   LogOut,
   MapPin,
+  Moon,
   Pencil,
   Phone,
   Plus,
   ReceiptText,
   ShieldCheck,
   Star,
+  Sun,
   Trash2,
 } from 'lucide-react';
 import AddressFormModal from '../components/AddressFormModal';
 import { useStore } from '../context/StoreContext';
+import { useTheme } from '../context/ThemeContext';
 
 export default function AccountPage() {
   const { user, saveProfile, createAddress, editAddress, removeAddress, signOut, orders } =
     useStore();
+  const { isDark, setTheme } = useTheme();
 
   const [name, setName] = useState(user?.name || '');
   const [deliveryPhone, setDeliveryPhone] = useState(
@@ -176,7 +180,7 @@ export default function AccountPage() {
                 setEditingAddr(null);
                 setModalOpen(true);
               }}
-              className="inline-flex items-center gap-1 rounded-full bg-ink px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-vermilion active:scale-95"
+              className="inline-flex items-center gap-1 rounded-full bg-ink px-3.5 py-1.5 text-xs font-bold text-paper transition hover:bg-vermilion hover:text-white active:scale-95"
             >
               <Plus className="h-3.5 w-3.5" />
               Add new
@@ -259,6 +263,53 @@ export default function AccountPage() {
             </div>
           )}
         </section>
+      </div>
+
+      {/* Appearance switcher */}
+      <div className="mt-10 flex flex-col gap-3 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <div className="text-sm font-bold text-ink">Appearance</div>
+          <p className="text-xs text-muted">
+            Choose between warm light mode and espresso dark mode.
+          </p>
+        </div>
+        <div className="relative inline-grid grid-cols-2 rounded-full bg-paper-deep p-1">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-1 left-0 top-1 w-[calc(50%-4px)] rounded-full bg-surface shadow-pill transition-transform duration-300 ease-spring"
+            style={{
+              transform: isDark ? 'translateX(calc(100% + 4px))' : 'translateX(4px)',
+            }}
+          />
+          <button
+            type="button"
+            onClick={() => setTheme('light')}
+            className={`relative z-10 inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${
+              !isDark ? 'text-ink' : 'text-muted hover:text-ink'
+            }`}
+          >
+            <Sun
+              className={`h-3.5 w-3.5 transition-transform duration-500 ease-bounce ${
+                !isDark ? 'rotate-0 text-amber-500' : 'rotate-90'
+              }`}
+            />
+            Light
+          </button>
+          <button
+            type="button"
+            onClick={() => setTheme('dark')}
+            className={`relative z-10 inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold transition-colors ${
+              isDark ? 'text-ink' : 'text-muted hover:text-ink'
+            }`}
+          >
+            <Moon
+              className={`h-3.5 w-3.5 transition-transform duration-500 ease-bounce ${
+                isDark ? 'rotate-0 text-amber-400' : '-rotate-45'
+              }`}
+            />
+            Dark
+          </button>
+        </div>
       </div>
 
       {/* Dedicated Sign Out row */}

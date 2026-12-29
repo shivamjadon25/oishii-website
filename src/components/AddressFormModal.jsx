@@ -305,7 +305,7 @@ export default function AddressFormModal({
 
   return (
     <div
-      className="animate-fade-in fixed inset-0 z-50 flex items-end justify-center bg-ink/50 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+      className="animate-fade-in fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-0 backdrop-blur-xs sm:items-center sm:p-4"
       onClick={onClose}
     >
       <div
@@ -347,7 +347,7 @@ export default function AddressFormModal({
             <button
               type="submit"
               disabled={searching}
-              className="shrink-0 rounded-xl bg-ink px-3.5 py-2 text-xs font-semibold text-white hover:bg-ink/90 disabled:opacity-60"
+              className="shrink-0 rounded-xl bg-ink px-3.5 py-2 text-xs font-semibold text-paper hover:bg-ink/90 disabled:opacity-60"
             >
               {searching ? '…' : 'Find'}
             </button>
@@ -423,7 +423,7 @@ export default function AddressFormModal({
                     onClick={() => setLabel(item)}
                     className={`rounded-full border px-3.5 py-1 text-xs font-semibold transition ${
                       label === item
-                        ? 'border-ink bg-ink text-white'
+                        ? 'border-ink bg-ink text-paper'
                         : 'border-line bg-paper text-muted hover:text-ink'
                     }`}
                   >

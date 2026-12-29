@@ -80,8 +80,8 @@ export default function DishCard({
         )}
 
         {soldOut && (
-          <div className="absolute inset-0 flex items-center justify-center bg-ink/45 backdrop-blur-[1px]">
-            <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-ink sm:px-3 sm:py-1">
+          <div className="absolute inset-0 flex items-center justify-center bg-black/50 backdrop-blur-[1px]">
+            <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-neutral-900 sm:px-3 sm:py-1">
               Sold Out
             </span>
           </div>

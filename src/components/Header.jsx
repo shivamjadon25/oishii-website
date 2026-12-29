@@ -2,6 +2,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { LogOut, ReceiptText, ShoppingBag, User } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import BrandLogo from './BrandLogo';
+import ThemeToggle from './ThemeToggle';
 
 export default function Header() {
   const { cartCount, isOpenNow, settings, user, signOut } = useStore();
@@ -38,25 +39,29 @@ export default function Header() {
           </div>
         </Link>
 
-        {/* Mobile status pill */}
-        <span
-          className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold sm:hidden ${
-            settings
-              ? isOpenNow
-                ? 'bg-matcha/10 text-matcha'
-                : 'bg-vermilion/10 text-vermilion'
-              : 'bg-paper-deep text-muted'
-          }`}
-        >
-          {settings ? (isOpenNow ? 'Open' : 'Closed') : '…'}
-        </span>
+        {/* Mobile right controls: status + theme toggle */}
+        <div className="flex shrink-0 items-center gap-2 sm:hidden">
+          <span
+            className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+              settings
+                ? isOpenNow
+                  ? 'bg-matcha/15 text-matcha'
+                  : 'bg-vermilion/15 text-vermilion'
+                : 'bg-paper-deep text-muted'
+            }`}
+          >
+            {settings ? (isOpenNow ? 'Open' : 'Closed') : '…'}
+          </span>
+
+          <ThemeToggle className="h-8 w-8 border border-line bg-surface" />
+        </div>
 
         {/* Desktop Nav */}
         <nav className="hidden items-center gap-1 sm:flex">
           <Link
             to="/"
             className={`relative rounded-full px-3.5 py-2 text-sm font-medium transition ${
-              pathname === '/' ? 'text-ink font-semibold' : 'text-muted hover:text-ink'
+              pathname === '/' ? 'font-semibold text-ink' : 'text-muted hover:text-ink'
             }`}
           >
             Menu
@@ -69,7 +74,7 @@ export default function Header() {
             to="/orders"
             className={`relative inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium transition ${
               pathname === '/orders' || pathname.startsWith('/order/')
-                ? 'text-ink font-semibold'
+                ? 'font-semibold text-ink'
                 : 'text-muted hover:text-ink'
             }`}
           >
@@ -83,7 +88,7 @@ export default function Header() {
           <Link
             to="/account"
             className={`relative inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm font-medium transition ${
-              pathname === '/account' ? 'text-ink font-semibold' : 'text-muted hover:text-ink'
+              pathname === '/account' ? 'font-semibold text-ink' : 'text-muted hover:text-ink'
             }`}
           >
             <User className="h-4 w-4" />
@@ -95,16 +100,18 @@ export default function Header() {
 
           <div className="mx-1.5 h-5 w-px bg-line" />
 
+          <ThemeToggle className="h-9 w-9 hover:bg-paper-deep" />
+
           <Link
             to="/checkout"
-            className="group relative inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white transition-all duration-200 ease-spring hover:bg-vermilion active:scale-[0.96]"
+            className="group relative ml-1 inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2 text-sm font-semibold text-paper transition-all duration-200 ease-spring hover:bg-vermilion hover:text-white active:scale-[0.96]"
           >
             <ShoppingBag className="h-4 w-4 transition-transform duration-200 group-hover:-rotate-6" />
             <span>Bag</span>
             {cartCount > 0 && (
               <span
                 key={cartCount}
-                className="animate-pop tabular-nums inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-white px-1.5 text-[11px] font-bold text-ink"
+                className="animate-pop tabular-nums inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-vermilion px-1.5 text-[11px] font-bold text-white group-hover:bg-white group-hover:text-vermilion"
               >
                 {cartCount}
               </span>

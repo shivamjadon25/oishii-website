@@ -330,7 +330,7 @@ export default function CheckoutPage() {
                 type="button"
                 onClick={() => setFulfillment('delivery')}
                 className={`relative z-10 flex items-center justify-center gap-2 rounded-full py-2.5 text-sm font-semibold transition-colors ${
-                  fulfillment === 'delivery' ? 'text-white' : 'text-muted hover:text-ink'
+                  fulfillment === 'delivery' ? 'text-paper' : 'text-muted hover:text-ink'
                 }`}
               >
                 <Bike className="h-4 w-4" />
@@ -340,7 +340,7 @@ export default function CheckoutPage() {
                 type="button"
                 onClick={() => setFulfillment('pickup')}
                 className={`relative z-10 flex items-center justify-center gap-2 rounded-full py-2.5 text-sm font-semibold transition-colors ${
-                  fulfillment === 'pickup' ? 'text-white' : 'text-muted hover:text-ink'
+                  fulfillment === 'pickup' ? 'text-paper' : 'text-muted hover:text-ink'
                 }`}
               >
                 <Store className="h-4 w-4" />
