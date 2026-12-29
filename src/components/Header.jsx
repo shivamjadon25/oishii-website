@@ -19,7 +19,7 @@ export default function Header() {
           />
           <div className="min-w-0 leading-none">
             <div className="truncate font-display text-[17px] font-extrabold tracking-tight text-ink sm:text-xl">
-              Oishii<span className="text-vermilion">.</span>
+              Oishii Cloud Box
             </div>
             <div className="mt-0.5 flex items-center gap-1.5 text-[11px] font-medium text-muted">
               <span className="relative flex h-1.5 w-1.5 shrink-0">
