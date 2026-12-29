@@ -55,15 +55,21 @@ export default function MenuPage() {
     return ['All', ...present];
   }, [dishes]);
 
-  useEffect(() => {
-    const el = tabRefs.current[category];
-    const container = tabContainerRef.current;
-    if (!el || !container) return;
+  const updatePill = (activeCat) => {
+    const el = tabRefs.current[activeCat];
+    if (!el) return;
     setPillStyle({
       left: el.offsetLeft,
       width: el.offsetWidth,
       ready: true,
     });
+  };
+
+  useEffect(() => {
+    updatePill(category);
+    const onResize = () => updatePill(category);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
   }, [category, categories.length]);
 
   const filteredDishes = useMemo(() => {
@@ -183,40 +189,49 @@ export default function MenuPage() {
           {categories.length > 1 ? (
             <div
               ref={tabContainerRef}
-              className="no-scrollbar relative -mx-4 flex items-center gap-1 overflow-x-auto px-4 sm:mx-0 sm:px-0"
+              className="no-scrollbar w-full min-w-0 overflow-x-auto sm:w-auto sm:flex-1"
             >
-              {pillStyle.ready && (
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute bottom-0 top-0 rounded-full bg-ink transition-all duration-300 ease-spring"
-                  style={{
-                    transform: `translateX(${pillStyle.left}px)`,
-                    width: `${pillStyle.width}px`,
-                  }}
-                />
-              )}
-              {categories.map((cat) => {
-                const active = category === cat;
-                return (
-                  <button
-                    key={cat}
-                    ref={(el) => {
-                      tabRefs.current[cat] = el;
+              <div className="relative inline-flex min-w-max items-center gap-1 py-0.5">
+                {pillStyle.ready && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute bottom-0.5 left-0 top-0.5 rounded-full bg-ink transition-all duration-300 ease-spring"
+                    style={{
+                      transform: `translateX(${pillStyle.left}px)`,
+                      width: `${pillStyle.width}px`,
                     }}
-                    type="button"
-                    onClick={() => setCategory(cat)}
-                    className={`relative z-10 shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors duration-200 sm:text-sm ${
-                      active
-                        ? pillStyle.ready
-                          ? 'text-white'
-                          : 'bg-ink text-white'
-                        : 'text-muted hover:text-ink'
-                    }`}
-                  >
-                    {cat}
-                  </button>
-                );
-              })}
+                  />
+                )}
+                {categories.map((cat) => {
+                  const active = category === cat;
+                  return (
+                    <button
+                      key={cat}
+                      ref={(el) => {
+                        tabRefs.current[cat] = el;
+                      }}
+                      type="button"
+                      onClick={(e) => {
+                        setCategory(cat);
+                        e.currentTarget.scrollIntoView({
+                          behavior: 'smooth',
+                          inline: 'center',
+                          block: 'nearest',
+                        });
+                      }}
+                      className={`relative z-10 shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-semibold transition-colors duration-200 sm:text-sm ${
+                        active
+                          ? pillStyle.ready
+                            ? 'text-white'
+                            : 'bg-ink text-white'
+                          : 'text-muted hover:text-ink'
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           ) : (
             <div className="font-display text-sm font-bold text-ink">Full Menu</div>

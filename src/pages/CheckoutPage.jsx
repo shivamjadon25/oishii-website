@@ -320,7 +320,7 @@ export default function CheckoutPage() {
             <div className="relative mt-4 grid grid-cols-2 rounded-full bg-paper-deep p-1">
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute bottom-1 top-1 w-[calc(50%-4px)] rounded-full bg-ink shadow-pill transition-transform duration-300 ease-spring"
+                className="pointer-events-none absolute bottom-1 left-0 top-1 w-[calc(50%-4px)] rounded-full bg-ink shadow-pill transition-transform duration-300 ease-spring"
                 style={{
                   transform:
                     fulfillment === 'pickup' ? 'translateX(calc(100% + 4px))' : 'translateX(4px)',
