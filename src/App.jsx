@@ -3,6 +3,7 @@ import ActiveOrderBanner from './components/ActiveOrderBanner';
 import BottomNav from './components/BottomNav';
 import BucketLoader from './components/BucketLoader';
 import Header from './components/Header';
+import PoweredBy from './components/PoweredBy';
 import { StoreProvider, useStore } from './context/StoreContext';
 import AccountPage from './pages/AccountPage';
 import CheckoutPage from './pages/CheckoutPage';
@@ -38,6 +39,9 @@ function AppShell() {
         <Route path="/account" element={<AccountPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      <footer className="border-t border-line/60 pb-24 pt-5 sm:pb-8">
+        <PoweredBy />
+      </footer>
       <BottomNav />
     </div>
   );

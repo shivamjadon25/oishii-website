@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Clock, Loader2, MapPin, User } from 'lucide-react';
 import BrandLogo from '../components/BrandLogo';
 import BucketLoader from '../components/BucketLoader';
+import PoweredBy from '../components/PoweredBy';
 import { useStore } from '../context/StoreContext';
 import { googleSignIn } from '../lib/api';
 import { formatTime12h } from '../lib/format';
@@ -314,6 +315,7 @@ export default function LoginPage() {
             </form>
           )}
         </div>
+        <PoweredBy className="mt-10" />
       </main>
     </div>
   );
