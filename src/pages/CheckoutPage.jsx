@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
   Bike,
-  Info,
   Loader2,
   MapPin,
   Minus,
@@ -119,7 +118,7 @@ export default function CheckoutPage() {
     }
 
     if (hasUnavailableItem) {
-      setError('Please remove sold-out items from your cart before placing the order.');
+      setError('Please remove sold-out items from your bag before placing the order.');
       return;
     }
 
@@ -137,7 +136,6 @@ export default function CheckoutPage() {
         customerPhone: cleanPhone,
         deliveryAddress: cleanAddress,
         fulfillment,
-        // Offline payment only — keep COD for existing backend/owner-app schema
         paymentMethod: 'COD',
         deliveryFee: 0,
         items: cart.map((item) => ({
@@ -161,27 +159,29 @@ export default function CheckoutPage() {
 
   if (cart.length === 0) {
     return (
-      <main className="mx-auto max-w-3xl px-4 py-16 text-center sm:px-6">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-line/60 text-muted">
+      <main className="animate-fade-up mx-auto max-w-3xl px-4 py-20 text-center sm:px-6">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-paper-deep text-muted">
           <ShoppingBag className="h-7 w-7" />
         </div>
-        <h1 className="mt-5 font-display text-2xl font-bold text-ink">Your cart is empty</h1>
+        <h1 className="mt-5 font-display text-3xl font-extrabold tracking-tight text-ink">
+          Your bag is empty
+        </h1>
         <p className="mt-2 text-sm text-muted">
           Add something delicious from our menu to get started.
         </p>
         <Link
           to="/"
-          className="mt-6 inline-flex items-center gap-2 rounded-full bg-vermilion px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-vermilion-dark"
+          className="mt-6 inline-flex items-center gap-2 rounded-full bg-vermilion px-6 py-3 text-sm font-bold text-white shadow-soft transition hover:bg-vermilion-dark active:scale-95"
         >
           <ArrowLeft className="h-4 w-4" />
-          Browse Menu
+          Browse menu
         </Link>
       </main>
     );
   }
 
   return (
-    <main className="mx-auto max-w-5xl px-3.5 pb-28 pt-4 sm:px-6 sm:pb-16 sm:pt-8">
+    <main className="mx-auto max-w-5xl px-4 pb-28 pt-5 sm:px-6 sm:pb-20 sm:pt-9">
       <Link
         to="/"
         className="inline-flex items-center gap-1.5 text-sm font-medium text-muted transition hover:text-ink"
@@ -190,135 +190,147 @@ export default function CheckoutPage() {
         Back to menu
       </Link>
 
-      <h1 className="mt-2 font-display text-2xl font-bold text-ink sm:mt-3 sm:text-3xl">
-        Checkout
+      <h1 className="mt-2 font-display text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">
+        Checkout<span className="text-vermilion">.</span>
       </h1>
 
-      <div className="mt-4 grid gap-4 sm:mt-6 sm:gap-6 lg:grid-cols-[1.2fr_1fr]">
-        {/* Left: Cart Items & Bill */}
-        <section className="space-y-4">
-          <div className="rounded-2xl border border-line bg-surface p-4 shadow-card sm:rounded-3xl sm:p-6">
-            <h2 className="font-display text-lg font-bold text-ink">Your Order</h2>
-
-            <div className="mt-4 divide-y divide-line">
-              {cart.map((item) => {
-                const live = dishMap.get(item.dishId);
-                const soldOut = live && !live.inStock;
-                return (
-                  <div
-                    key={`${item.dishId}::${item.notes || ''}`}
-                    className="flex items-start justify-between gap-3 py-4 first:pt-1 last:pb-1"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <DietBadge type={item.dietType} />
-                        <span className="truncate font-semibold text-ink">{item.name}</span>
-                      </div>
-                      {item.notes && (
-                        <p className="mt-1 text-xs italic text-muted">Note: {item.notes}</p>
-                      )}
-                      {soldOut && (
-                        <p className="mt-1 text-xs font-semibold text-red-700">
-                          Currently sold out — please remove to continue.
-                        </p>
-                      )}
-                      <div className="mt-1.5 text-sm font-medium text-muted">
-                        {formatINR(item.unitPrice)} each
-                      </div>
-                    </div>
-
-                    <div className="flex flex-col items-end gap-2">
-                      <span className="text-sm font-bold text-ink">
-                        {formatINR(item.unitPrice * item.qty)}
-                      </span>
-                      <div className="flex items-center gap-2">
-                        <div className="inline-flex items-center rounded-full border border-line bg-paper">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              updateCartItemQty(item.dishId, item.notes || '', -1)
-                            }
-                            className="flex h-7 w-7 items-center justify-center text-ink hover:text-vermilion"
-                            aria-label="Decrease quantity"
-                          >
-                            <Minus className="h-3.5 w-3.5" />
-                          </button>
-                          <span className="min-w-[20px] text-center text-xs font-bold">
-                            {item.qty}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              updateCartItemQty(item.dishId, item.notes || '', 1)
-                            }
-                            className="flex h-7 w-7 items-center justify-center text-ink hover:text-vermilion"
-                            aria-label="Increase quantity"
-                          >
-                            <Plus className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => removeCartItem(item.dishId, item.notes || '')}
-                          className="rounded-full p-1.5 text-muted hover:bg-red-50 hover:text-red-700"
-                          aria-label="Remove item"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+      <div className="mt-6 grid gap-10 lg:grid-cols-[1.15fr_1fr] lg:gap-12">
+        {/* Left: Open itemized bag & receipt summary */}
+        <section className="animate-fade-up">
+          <div className="flex items-baseline justify-between border-b border-line pb-3">
+            <h2 className="font-display text-lg font-bold text-ink">Your bag</h2>
+            <span className="tabular-nums text-xs font-semibold text-muted">
+              {cart.reduce((s, i) => s + i.qty, 0)} items
+            </span>
           </div>
 
-          <div className="rounded-2xl border border-line bg-surface p-4 shadow-card sm:rounded-3xl sm:p-6">
-            <h2 className="font-display text-lg font-bold text-ink">Bill Summary</h2>
+          <div className="divide-y divide-line">
+            {cart.map((item) => {
+              const live = dishMap.get(item.dishId);
+              const soldOut = live && !live.inStock;
+              return (
+                <div
+                  key={`${item.dishId}::${item.notes || ''}`}
+                  className="flex items-start justify-between gap-4 py-4"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <DietBadge type={item.dietType} />
+                      <span className="truncate font-display text-base font-bold text-ink">
+                        {item.name}
+                      </span>
+                    </div>
+                    {item.notes && (
+                      <p className="mt-1 text-xs italic text-muted">Note: {item.notes}</p>
+                    )}
+                    {soldOut && (
+                      <p className="mt-1 text-xs font-semibold text-red-700">
+                        Currently sold out. Please remove to continue.
+                      </p>
+                    )}
+                    <div className="tabular-nums mt-1 text-xs font-medium text-muted">
+                      {formatINR(item.unitPrice)} each
+                    </div>
+                  </div>
+
+                  <div className="flex flex-col items-end gap-2">
+                    <span className="tabular-nums text-sm font-bold text-ink">
+                      {formatINR(item.unitPrice * item.qty)}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <div className="inline-flex items-center rounded-full bg-paper-deep">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateCartItemQty(item.dishId, item.notes || '', -1)
+                          }
+                          className="flex h-7 w-7 items-center justify-center text-ink transition hover:text-vermilion active:scale-90"
+                          aria-label="Decrease quantity"
+                        >
+                          <Minus className="h-3.5 w-3.5" />
+                        </button>
+                        <span className="tabular-nums min-w-[20px] text-center text-xs font-bold">
+                          {item.qty}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateCartItemQty(item.dishId, item.notes || '', 1)
+                          }
+                          className="flex h-7 w-7 items-center justify-center text-ink transition hover:text-vermilion active:scale-90"
+                          aria-label="Increase quantity"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => removeCartItem(item.dishId, item.notes || '')}
+                        className="rounded-full p-1.5 text-muted transition hover:bg-red-50 hover:text-red-700"
+                        aria-label="Remove item"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Receipt-style total */}
+          <div className="mt-6 rounded-2xl bg-surface p-5 shadow-card">
+            <h3 className="text-[11px] font-bold uppercase tracking-widest text-muted">
+              Bill summary
+            </h3>
             <div className="mt-4 space-y-2.5 text-sm">
               <div className="flex justify-between text-muted">
                 <span>Item subtotal</span>
-                <span className="font-medium text-ink">{formatINR(cartSubtotal)}</span>
+                <span className="tabular-nums font-medium text-ink">
+                  {formatINR(cartSubtotal)}
+                </span>
               </div>
               <div className="flex justify-between text-muted">
                 <span>{fulfillment === 'pickup' ? 'Self pickup' : 'Delivery fee'}</span>
-                <span className="font-medium text-matcha">Free</span>
-              </div>
-              <div className="flex justify-between border-t border-line pt-3 text-base font-bold text-ink">
-                <span>Total to pay</span>
-                <span>{formatINR(total)}</span>
+                <span className="font-semibold text-matcha">Free</span>
               </div>
             </div>
 
-            <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-line bg-paper px-3.5 py-3 text-xs leading-relaxed text-muted">
-              <Info className="mt-0.5 h-4 w-4 shrink-0 text-vermilion" />
-              <span>
-                <strong className="text-ink">Offline payment only.</strong> No online
-                payment is required on this website — please pay when your order is{' '}
-                {fulfillment === 'pickup' ? 'picked up' : 'delivered'}.
-              </span>
+            <div className="receipt-edge my-4" />
+
+            <div className="flex justify-between text-base font-extrabold text-ink">
+              <span className="font-display">Total</span>
+              <span className="tabular-nums font-display text-lg">{formatINR(total)}</span>
             </div>
           </div>
         </section>
 
-        {/* Right: Delivery Details & Saved Addresses */}
-        <section>
+        {/* Right: Delivery Details Form */}
+        <section className="animate-fade-up" style={{ animationDelay: '70ms' }}>
           <form
             onSubmit={handleSubmit}
-            className="rounded-2xl border border-line bg-surface p-4 shadow-card sm:rounded-3xl sm:p-6"
+            className="rounded-3xl bg-surface p-5 shadow-card sm:p-6"
           >
-            <h2 className="font-display text-lg font-bold text-ink">Delivery Details</h2>
+            <h2 className="font-display text-lg font-bold text-ink">
+              Delivery details
+            </h2>
 
-            {/* Fulfillment Toggle */}
-            <div className="mt-4 grid grid-cols-2 gap-2 rounded-2xl bg-paper p-1.5">
+            {/* Gliding Segmented Toggle */}
+            <div className="relative mt-4 grid grid-cols-2 rounded-full bg-paper-deep p-1">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-1 top-1 w-[calc(50%-4px)] rounded-full bg-ink shadow-pill transition-transform duration-300 ease-spring"
+                style={{
+                  transform:
+                    fulfillment === 'pickup' ? 'translateX(calc(100% + 4px))' : 'translateX(4px)',
+                }}
+              />
               <button
                 type="button"
                 onClick={() => setFulfillment('delivery')}
-                className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-semibold transition ${
-                  fulfillment === 'delivery'
-                    ? 'bg-surface text-ink shadow-sm'
-                    : 'text-muted hover:text-ink'
+                className={`relative z-10 flex items-center justify-center gap-2 rounded-full py-2.5 text-sm font-semibold transition-colors ${
+                  fulfillment === 'delivery' ? 'text-white' : 'text-muted hover:text-ink'
                 }`}
               >
                 <Bike className="h-4 w-4" />
@@ -327,10 +339,8 @@ export default function CheckoutPage() {
               <button
                 type="button"
                 onClick={() => setFulfillment('pickup')}
-                className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-semibold transition ${
-                  fulfillment === 'pickup'
-                    ? 'bg-surface text-ink shadow-sm'
-                    : 'text-muted hover:text-ink'
+                className={`relative z-10 flex items-center justify-center gap-2 rounded-full py-2.5 text-sm font-semibold transition-colors ${
+                  fulfillment === 'pickup' ? 'text-white' : 'text-muted hover:text-ink'
                 }`}
               >
                 <Store className="h-4 w-4" />
@@ -341,7 +351,7 @@ export default function CheckoutPage() {
             <div className="mt-5 space-y-4">
               <div>
                 <label htmlFor="name" className="block text-xs font-semibold text-muted">
-                  Recipient Name
+                  Recipient name
                 </label>
                 <input
                   id="name"
@@ -349,7 +359,7 @@ export default function CheckoutPage() {
                   required
                   value={recipientName}
                   onChange={(e) => setRecipientName(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-base text-ink focus:border-vermilion focus:outline-none focus:ring-2 focus:ring-vermilion/20 sm:text-sm"
+                  className="mt-1.5 w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-base text-ink transition focus:border-ink focus:outline-none sm:text-sm"
                 />
               </div>
 
@@ -358,7 +368,7 @@ export default function CheckoutPage() {
                   htmlFor="delivery-phone"
                   className="block text-xs font-semibold text-muted"
                 >
-                  Delivery Phone Number
+                  Delivery phone number
                 </label>
                 <input
                   id="delivery-phone"
@@ -367,7 +377,7 @@ export default function CheckoutPage() {
                   value={deliveryPhone}
                   onChange={(e) => setDeliveryPhone(e.target.value)}
                   placeholder="Phone number for this order"
-                  className="mt-1 w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-base text-ink focus:border-vermilion focus:outline-none focus:ring-2 focus:ring-vermilion/20 sm:text-sm"
+                  className="mt-1.5 w-full rounded-xl border border-line bg-paper px-3.5 py-2.5 text-base text-ink transition focus:border-ink focus:outline-none sm:text-sm"
                 />
               </div>
 
@@ -375,7 +385,7 @@ export default function CheckoutPage() {
                 <div>
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-semibold text-muted">
-                      Delivery Address
+                      Delivery address
                     </span>
                     <button
                       type="button"
@@ -383,10 +393,10 @@ export default function CheckoutPage() {
                         setEditingAddr(null);
                         setAddrModalOpen(true);
                       }}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-vermilion hover:underline"
+                      className="inline-flex items-center gap-1 text-xs font-bold text-vermilion hover:underline"
                     >
                       <Plus className="h-3.5 w-3.5" />
-                      Add New
+                      Add new
                     </button>
                   </div>
 
@@ -400,7 +410,7 @@ export default function CheckoutPage() {
                       className="mt-2 flex w-full flex-col items-center justify-center rounded-2xl border border-dashed border-line bg-paper p-5 text-center transition hover:border-vermilion"
                     >
                       <MapPin className="h-5 w-5 text-vermilion" />
-                      <span className="mt-1.5 text-sm font-semibold text-ink">
+                      <span className="mt-1.5 text-sm font-bold text-ink">
                         Add delivery address
                       </span>
                       <span className="text-xs text-muted">
@@ -408,7 +418,7 @@ export default function CheckoutPage() {
                       </span>
                     </button>
                   ) : (
-                    <div className="mt-2 space-y-2.5">
+                    <div className="mt-2 space-y-2">
                       {addresses.map((addr) => {
                         const selected = selectedAddress?.id === addr.id;
                         return (
@@ -425,7 +435,7 @@ export default function CheckoutPage() {
                               <div className="min-w-0">
                                 <div className="flex items-center gap-2">
                                   <span
-                                    className={`h-3.5 w-3.5 rounded-full border-2 ${
+                                    className={`h-3.5 w-3.5 shrink-0 rounded-full border-2 transition ${
                                       selected
                                         ? 'border-vermilion bg-vermilion shadow-[inset_0_0_0_2px_white]'
                                         : 'border-muted/50'
@@ -458,7 +468,7 @@ export default function CheckoutPage() {
                                   setEditingAddr(addr);
                                   setAddrModalOpen(true);
                                 }}
-                                className="rounded-full p-1.5 text-muted hover:bg-white hover:text-ink"
+                                className="rounded-full p-1.5 text-muted hover:bg-surface hover:text-ink"
                                 aria-label="Edit address"
                               >
                                 <Pencil className="h-3.5 w-3.5" />
@@ -471,20 +481,19 @@ export default function CheckoutPage() {
                   )}
                 </div>
               ) : (
-                <div className="rounded-2xl border border-line bg-paper px-4 py-3 text-sm text-muted">
-                  <div className="text-xs font-semibold uppercase tracking-wider text-ink">
-                    Pickup Location
+                <div className="rounded-2xl bg-paper px-4 py-3.5 text-sm text-muted">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-ink">
+                    Pickup location
                   </div>
                   <p className="mt-1">
-                    {settings?.serviceCities?.[0]?.address ||
-                      'Oishii Cloud Box Kitchen'}
+                    {settings?.serviceCities?.[0]?.address || 'Oishii Cloud Box Kitchen'}
                   </p>
                 </div>
               )}
             </div>
 
             {error && (
-              <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm font-medium text-red-800">
+              <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-800">
                 {error}
               </div>
             )}
@@ -492,14 +501,14 @@ export default function CheckoutPage() {
             <button
               type="submit"
               disabled={submitting || !isOpenNow || hasUnavailableItem}
-              className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-vermilion py-3.5 text-sm font-bold text-white shadow-sm transition active:scale-[0.99] hover:bg-vermilion-dark disabled:cursor-not-allowed disabled:bg-muted/40"
+              className="tabular-nums mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-vermilion py-3.5 text-sm font-bold text-white shadow-soft transition-all duration-200 ease-spring hover:bg-vermilion-dark active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-muted/40"
             >
               {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
               {submitting
-                ? 'Sending order to kitchen...'
+                ? 'Sending to kitchen...'
                 : !isOpenNow
-                ? 'Kitchen Currently Closed'
-                : `Place Order · ${formatINR(total)}`}
+                ? 'Kitchen currently closed'
+                : `Place order  ·  ${formatINR(total)}`}
             </button>
           </form>
         </section>

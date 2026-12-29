@@ -8,7 +8,7 @@ export default function BrandLogo({ className = 'h-10 w-10', rounded = 'rounded-
       <div
         className={`flex shrink-0 items-center justify-center bg-vermilion text-sm font-bold text-white shadow-sm ${rounded} ${className}`}
       >
-        美
+        O
       </div>
     );
   }

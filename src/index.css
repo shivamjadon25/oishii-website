@@ -5,13 +5,24 @@
 @layer base {
   html {
     scroll-behavior: smooth;
-    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    font-family: 'DM Sans', system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   body {
-    background-color: #faf7f2;
-    color: #1c1917;
+    background-color: #faf6f0;
+    color: #1a1412;
     -webkit-tap-highlight-color: transparent;
+    background-image:
+      radial-gradient(ellipse 65% 42% at 86% -4%, rgba(185, 28, 28, 0.08), transparent 70%),
+      radial-gradient(ellipse 50% 35% at 8% 12%, rgba(217, 119, 6, 0.045), transparent 70%);
+    background-attachment: fixed;
+  }
+
+  ::selection {
+    background: rgba(185, 28, 28, 0.16);
+    color: #7f1d1d;
   }
 }
 
@@ -23,14 +34,35 @@
   scrollbar-width: none;
 }
 
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Signature Hanko seal stamp */
+.hanko-stamp {
+  border: 1.5px solid rgba(185, 28, 28, 0.5);
+  color: #b91c1c;
+  letter-spacing: 0.06em;
+  transform: rotate(-4deg);
+}
+
+/* Receipt perforated edge */
+.receipt-edge {
+  background-image: linear-gradient(to right, #d4c5b2 55%, transparent 45%);
+  background-size: 8px 1px;
+  background-repeat: repeat-x;
+  height: 1px;
+}
+
+/* Motion system */
 @keyframes fadeUp {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translate3d(0, 14px, 0);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
   }
 }
 
@@ -46,28 +78,87 @@
 @keyframes sheetUp {
   from {
     opacity: 0;
-    transform: translateY(24px);
+    transform: translate3d(0, 30px, 0) scale(0.985);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
-@keyframes popIn {
-  0% {
-    transform: scale(0.85);
+@keyframes floatBarUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0) scale(0.95);
   }
-  65% {
-    transform: scale(1.06);
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes popSpring {
+  0% {
+    transform: scale(0.72);
+  }
+  55% {
+    transform: scale(1.14);
   }
   100% {
     transform: scale(1);
   }
 }
 
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes pingSoft {
+  0% {
+    transform: scale(1);
+    opacity: 0.65;
+  }
+  75%, 100% {
+    transform: scale(2.3);
+    opacity: 0;
+  }
+}
+
+@keyframes progressGrow {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes steamWave {
+  0% {
+    opacity: 0.25;
+    transform: translateY(4px) translateX(0px) scaleY(0.88);
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(-2px) translateX(1.5px) scaleY(1.06);
+  }
+  75% {
+    opacity: 0.85;
+    transform: translateY(-6px) translateX(-1px) scaleY(1.02);
+  }
+  100% {
+    opacity: 0.15;
+    transform: translateY(-10px) translateX(0.5px) scaleY(0.92);
+  }
+}
+
 .animate-fade-up {
-  animation: fadeUp 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: fadeUp 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-fade-in {
@@ -75,9 +166,65 @@
 }
 
 .animate-sheet-up {
-  animation: sheetUp 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: sheetUp 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-bar-up {
+  animation: floatBarUp 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .animate-pop {
-  animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: popSpring 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.animate-ping-soft {
+  animation: pingSoft 1.85s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.animate-progress-line {
+  transform-origin: top center;
+  animation: progressGrow 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(230, 219, 208, 0.5) 25%,
+    rgba(255, 255, 255, 0.82) 50%,
+    rgba(230, 219, 208, 0.5) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.45s ease-in-out infinite;
+}
+
+.animate-steam {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: steamWave 1.5s ease-in-out infinite;
+}
+
+.animate-steam-1 {
+  animation-delay: 0s;
+}
+
+.animate-steam-2 {
+  animation-delay: 0.35s;
+}
+
+.animate-steam-3 {
+  animation-delay: 0.7s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up,
+  .animate-fade-in,
+  .animate-sheet-up,
+  .animate-bar-up,
+  .animate-pop,
+  .animate-ping-soft,
+  .animate-progress-line,
+  .skeleton-shimmer,
+  .animate-steam {
+    animation: none !important;
+  }
 }

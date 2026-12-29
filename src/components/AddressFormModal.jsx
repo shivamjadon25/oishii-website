@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { LocateFixed, Loader2, MapPin, Search, X } from 'lucide-react';
+import BucketLoader from './BucketLoader';
 
 const PRESET_LABELS = ['Home', 'Work', 'Other'];
 const DEFAULT_CENTER = { lat: 27.1767, lng: 78.0081 }; // Agra fallback
@@ -48,6 +49,10 @@ export default function AddressFormModal({
   const mapContainerRef = useRef(null);
   const mapRef = useRef(null);
   const markerRef = useRef(null);
+  const wasOpenRef = useRef(false);
+  const lastInitialIdRef = useRef(null);
+  const geocodeReqIdRef = useRef(0);
+  const manualAddressEditRef = useRef(false);
 
   const [label, setLabel] = useState('Home');
   const [address, setAddress] = useState('');
@@ -76,10 +81,16 @@ export default function AddressFormModal({
       });
     }
     if (shouldGeocode) {
+      const reqId = ++geocodeReqIdRef.current;
+      manualAddressEditRef.current = false;
       setGeocoding(true);
       const text = await reverseGeocode(next.lat, next.lng);
-      if (text) setAddress(text);
-      setGeocoding(false);
+      if (reqId === geocodeReqIdRef.current) {
+        if (text && !manualAddressEditRef.current) {
+          setAddress(text);
+        }
+        setGeocoding(false);
+      }
     }
   }, []);
 
@@ -131,7 +142,25 @@ export default function AddressFormModal({
   }, [movePin]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      wasOpenRef.current = false;
+      lastInitialIdRef.current = null;
+      geocodeReqIdRef.current += 1;
+      setLocating(false);
+      setGeocoding(false);
+      return;
+    }
+
+    const currentInitialId = initial?.id ?? null;
+    const justOpened = !wasOpenRef.current;
+    const switchedRecord = lastInitialIdRef.current !== currentInitialId;
+    if (!justOpened && !switchedRecord) return;
+
+    wasOpenRef.current = true;
+    lastInitialIdRef.current = currentInitialId;
+    manualAddressEditRef.current = false;
+    geocodeReqIdRef.current += 1;
+
     const startCoords = initial?.coords?.lat
       ? initial.coords
       : defaultCoords?.lat
@@ -237,6 +266,9 @@ export default function AddressFormModal({
     const lat = Number(item.lat);
     const lng = Number(item.lon);
     if (Number.isFinite(lat) && Number.isFinite(lng)) {
+      geocodeReqIdRef.current += 1;
+      manualAddressEditRef.current = false;
+      setGeocoding(false);
       setAddress(item.display_name || '');
       await movePin(lat, lng, false);
     }
@@ -340,21 +372,35 @@ export default function AddressFormModal({
           {/* Interactive Map */}
           <div className="relative mt-3 overflow-hidden rounded-2xl border border-line bg-line/40">
             <div ref={mapContainerRef} className="h-48 w-full sm:h-52" />
-            <button
-              type="button"
-              onClick={handleUseCurrentLocation}
-              disabled={locating}
-              className="absolute bottom-2.5 right-2.5 z-[400] inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-2 text-xs font-bold text-vermilion shadow-md ring-1 ring-black/5 transition active:scale-95 hover:bg-paper disabled:opacity-70"
-            >
-              <LocateFixed className={`h-3.5 w-3.5 ${locating ? 'animate-spin' : ''}`} />
-              {locating ? 'Locating...' : 'Use current location'}
-            </button>
+            {(locating || geocoding) && (
+              <div className="pointer-events-none absolute inset-0 z-[400] flex items-center justify-center bg-paper/60 backdrop-blur-[2px]">
+                <BucketLoader
+                  size={64}
+                  label={locating ? 'Fetching current location' : 'Finding address'}
+                  className="drop-shadow-md"
+                />
+              </div>
+            )}
           </div>
 
+          <button
+            type="button"
+            onClick={handleUseCurrentLocation}
+            disabled={locating}
+            className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-vermilion/30 bg-vermilion/[0.06] px-4 py-3.5 text-sm font-bold text-vermilion shadow-xs transition active:scale-[0.99] hover:bg-vermilion/[0.11] disabled:cursor-wait disabled:opacity-80"
+          >
+            {locating || geocoding ? (
+              <BucketLoader size={24} label={locating ? 'Fetching location' : 'Finding address'} />
+            ) : (
+              <>
+                <LocateFixed className="h-4 w-4" />
+                <span>Use my current location</span>
+              </>
+            )}
+          </button>
+
           <p className="mt-1.5 text-[11px] text-muted">
-            {geocoding
-              ? 'Finding address for pinned location...'
-              : 'Tap anywhere on the map or drag the pin to set your exact spot.'}
+            Tap anywhere on the map or drag the pin to set your exact spot.
           </p>
 
           {locationError && (
@@ -405,7 +451,10 @@ export default function AddressFormModal({
                 rows={2}
                 required
                 value={address}
-                onChange={(e) => setAddress(e.target.value)}
+                onChange={(e) => {
+                  manualAddressEditRef.current = true;
+                  setAddress(e.target.value);
+                }}
                 placeholder="House / flat no., building, street, area"
                 className="mt-1 w-full rounded-xl border border-line bg-paper px-3.5 py-2 text-base text-ink focus:border-vermilion focus:outline-none focus:ring-2 focus:ring-vermilion/20 sm:text-sm"
               />

@@ -1,7 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import ActiveOrderBanner from './components/ActiveOrderBanner';
 import BottomNav from './components/BottomNav';
-import BrandLogo from './components/BrandLogo';
+import BucketLoader from './components/BucketLoader';
 import Header from './components/Header';
 import { StoreProvider, useStore } from './context/StoreContext';
 import AccountPage from './pages/AccountPage';
@@ -17,8 +17,7 @@ function AppShell() {
   if (authLoading) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-paper text-ink">
-        <BrandLogo className="h-14 w-14 animate-pulse" rounded="rounded-2xl" />
-        <p className="mt-3 text-sm font-medium text-muted">Loading Oishii Cloud Box...</p>
+        <BucketLoader size={88} label="Loading Oishii Cloud Box" />
       </div>
     );
   }

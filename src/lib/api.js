@@ -39,7 +39,7 @@ async function request(path, options = {}) {
     });
   } catch {
     throw new Error(
-      `Could not reach the server (${API_URL}). If it's hosted on Render, it may be waking up — please wait 15–30 seconds and try again.`
+      `Could not reach the server (${API_URL}). If it's hosted on Render, it may be waking up. Please wait 15–30 seconds and try again.`
     );
   }
 
