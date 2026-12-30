@@ -223,62 +223,70 @@ export default function LoginPage() {
       </div>
 
       {/* Sign-In Panel */}
-      <main className="flex flex-1 flex-col items-center justify-center px-5 py-10 sm:px-8 lg:min-h-[100dvh]">
-        <div className="animate-fade-up w-full max-w-sm">
+      <main className="pb-safe flex flex-1 flex-col items-center justify-between px-5 pb-6 pt-6 sm:px-8 lg:min-h-[100dvh] lg:justify-center lg:py-10">
+        <div className="animate-fade-up w-full max-w-sm lg:my-auto">
           {step === 'google' ? (
-            <div className="text-center">
-              <div className="hidden text-left lg:block">
-                <span className="font-display text-3xl font-extrabold tracking-tight text-ink">
+            <div className="rounded-3xl border border-line bg-surface p-6 shadow-card lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
+              <div className="text-left">
+                <span className="font-display text-2xl font-extrabold tracking-tight text-ink lg:text-3xl">
                   Oishii Cloud Box<span className="text-vermilion">.</span>
                 </span>
-                <p className="mt-1.5 text-sm text-muted">
+                <p className="mt-1 text-sm text-muted">
                   Sign in with Google to order in seconds.
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] font-medium lg:hidden">
-                {settings && (
-                  <span
-                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-semibold ${
-                      isOpenNow
-                        ? 'bg-matcha/10 text-matcha'
-                        : 'bg-vermilion/10 text-vermilion'
-                    }`}
-                  >
+              {(settings || openLabel) && (
+                <div className="mt-4 flex flex-wrap items-center gap-2 text-[11px] font-medium lg:hidden">
+                  {settings && (
                     <span
-                      className={`h-1.5 w-1.5 rounded-full ${
-                        isOpenNow ? 'bg-matcha' : 'bg-vermilion'
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-semibold ${
+                        isOpenNow
+                          ? 'border-matcha/25 bg-matcha/10 text-matcha'
+                          : 'border-vermilion/25 bg-vermilion/10 text-vermilion'
                       }`}
+                    >
+                      <span
+                        className={`h-1.5 w-1.5 rounded-full ${
+                          isOpenNow ? 'bg-matcha' : 'bg-vermilion'
+                        }`}
+                      />
+                      {isOpenNow ? 'Open now' : 'Closed'}
+                    </span>
+                  )}
+                  {openLabel && (
+                    <span className="tabular-nums inline-flex items-center gap-1 rounded-full border border-line bg-paper-deep px-2.5 py-1 text-muted">
+                      <Clock className="h-3 w-3 text-vermilion" />
+                      {openLabel}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              <div className="mt-5 border-t border-line/70 pt-5 lg:mt-8 lg:border-0 lg:pt-0">
+                <div className="flex flex-col items-center lg:items-start">
+                  {GOOGLE_CLIENT_ID ? (
+                    <div
+                      ref={googleBtnRef}
+                      className="inline-flex h-[40px] items-center justify-center overflow-hidden rounded-full"
+                      style={{ colorScheme: 'light' }}
                     />
-                    {isOpenNow ? 'Open now' : 'Closed'}
-                  </span>
-                )}
-                {openLabel && (
-                  <span className="tabular-nums inline-flex items-center gap-1 rounded-full bg-paper-deep px-2.5 py-1 text-muted">
-                    <Clock className="h-3 w-3 text-vermilion" />
-                    {openLabel}
-                  </span>
-                )}
-              </div>
+                  ) : (
+                    <div className="w-full rounded-2xl border border-amber-300/70 bg-amber-50 p-3.5 text-xs text-amber-950">
+                      Google Sign-In is not configured.
+                    </div>
+                  )}
 
-              <div className="mt-8 flex flex-col items-center lg:items-start">
-                {GOOGLE_CLIENT_ID ? (
-                  <div
-                    ref={googleBtnRef}
-                    className="inline-flex h-[40px] items-center justify-center overflow-hidden rounded-full"
-                    style={{ colorScheme: 'light' }}
-                  />
-                ) : (
-                  <div className="w-full rounded-2xl border border-amber-300/70 bg-amber-50 p-3.5 text-xs text-amber-950">
-                    Google Sign-In is not configured.
-                  </div>
-                )}
+                  {busy && (
+                    <div className="mt-4 flex justify-center">
+                      <BucketLoader size={44} label="Signing in" />
+                    </div>
+                  )}
+                </div>
 
-                {busy && (
-                  <div className="mt-4 flex justify-center">
-                    <BucketLoader size={44} label="Signing in" />
-                  </div>
-                )}
+                <p className="mt-4 text-center text-[11px] font-medium text-muted lg:hidden">
+                  Freshly cooked • Live order tracking
+                </p>
               </div>
 
               {error && (
@@ -351,8 +359,9 @@ export default function LoginPage() {
               </button>
             </form>
           )}
-          <PoweredBy className="mt-10 text-center lg:text-left" />
+          <PoweredBy className="mt-8 hidden text-left lg:block" />
         </div>
+        <PoweredBy className="mt-6 text-center lg:hidden" />
       </main>
     </div>
   );
