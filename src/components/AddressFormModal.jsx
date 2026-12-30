@@ -21,6 +21,23 @@ async function reverseGeocode(lat, lng) {
   }
 }
 
+async function queryNominatim(q, viewbox, signal) {
+  const resp = await fetch(
+    `https://nominatim.openstreetmap.org/search?format=json&countrycodes=in&viewbox=${encodeURIComponent(
+      viewbox
+    )}&q=${encodeURIComponent(q)}&limit=6&addressdetails=1`,
+    {
+      headers: { Accept: 'application/json' },
+      signal,
+    }
+  );
+  if (!resp.ok) {
+    throw new Error(`HTTP ${resp.status}`);
+  }
+  const data = await resp.json();
+  return Array.isArray(data) ? data : [];
+}
+
 async function searchPlaces(query, biasCoords, signal) {
   const clean = query.trim();
   if (!clean) return { results: [], error: '' };
@@ -34,26 +51,26 @@ async function searchPlaces(query, biasCoords, signal) {
     lng + delta
   ).toFixed(4)},${(lat - delta).toFixed(4)}`;
 
+  const hasCityHint = /\b(agra|delhi|noida|gurgaon|gurugram|jaipur|lucknow|mathura|firozabad|kanpur|india)\b/i.test(
+    clean
+  );
+
   try {
-    const resp = await fetch(
-      `https://nominatim.openstreetmap.org/search?format=json&countrycodes=in&viewbox=${encodeURIComponent(
-        viewbox
-      )}&q=${encodeURIComponent(clean)}&limit=8&addressdetails=1`,
-      {
-        headers: { Accept: 'application/json' },
-        signal,
-      }
-    );
-    if (!resp.ok) {
-      return {
-        results: [],
-        error: 'Location search is temporarily busy. Please tap on the map.',
-      };
+    // 1) Search scoped to Agra first when user didn't type a city name
+    let rawItems = [];
+    if (!hasCityHint) {
+      rawItems = await queryNominatim(`${clean}, Agra`, viewbox, signal);
     }
-    const data = await resp.json();
+
+    // 2) Auto-retry / supplement with the exact raw query if Agra-scoped returned few results
+    if (rawItems.length < 3) {
+      const broadItems = await queryNominatim(clean, viewbox, signal);
+      rawItems = [...rawItems, ...broadItems];
+    }
+
     const seen = new Set();
     const mapped = [];
-    for (const item of Array.isArray(data) ? data : []) {
+    for (const item of rawItems) {
       const display = String(item.display_name || '').trim();
       const key = display.toLowerCase();
       if (!display || seen.has(key)) continue;
@@ -447,7 +464,7 @@ export default function AddressFormModal({
                   autoComplete="off"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Type area, colony, landmark..."
+                  placeholder="Search area, colony, road in Agra..."
                   className="w-full rounded-xl border border-line bg-paper py-2.5 pl-9 pr-8 text-base text-ink focus:border-vermilion focus:outline-none focus:ring-2 focus:ring-vermilion/20 sm:text-sm"
                 />
                 {searching && (
