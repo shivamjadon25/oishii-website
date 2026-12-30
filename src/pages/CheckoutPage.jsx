@@ -95,6 +95,8 @@ export default function CheckoutPage() {
   const selectedAddress =
     addresses.find((a) => a.id === selectedAddressId) || defaultAddr || null;
 
+  const needsAddress = fulfillment === 'delivery' && !selectedAddress;
+
   const activeCity = settings?.serviceCities?.[0] || null;
   const deliveryRatePerKm = Math.max(0, Number(settings?.deliveryRatePerKm ?? 10) || 0);
   const minDeliveryFee = Math.max(0, Number(settings?.minDeliveryFee ?? 0) || 0);
@@ -115,11 +117,16 @@ export default function CheckoutPage() {
 
   const total = cartSubtotal + deliveryFee;
 
-  const upiLink = upiId
-    ? `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(
+  const upiQuery = upiId
+    ? `pa=${encodeURIComponent(upiId).replace(/%40/g, '@')}&pn=${encodeURIComponent(
         upiName
       )}&am=${total.toFixed(2)}&cu=INR&tn=${encodeURIComponent('Oishii Cloud Box Order')}`
     : '';
+
+  const upiLink = upiQuery ? `upi://pay?${upiQuery}` : '';
+  const gpayLink = upiQuery ? `tez://upi/pay?${upiQuery}` : '';
+  const phonepeLink = upiQuery ? `phonepe://pay?${upiQuery}` : '';
+  const paytmLink = upiQuery ? `paytmmp://pay?${upiQuery}` : '';
 
   const upiQrUrl = upiLink
     ? `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(
@@ -629,7 +636,28 @@ export default function CheckoutPage() {
 
                 {paymentMethod === 'UPI' && (
                   <div className="mt-3 rounded-2xl border border-line bg-paper p-4">
-                    {upiId ? (
+                    {needsAddress ? (
+                      <div className="text-center">
+                        <MapPin className="mx-auto h-5 w-5 text-vermilion" />
+                        <p className="mt-2 text-xs font-semibold text-ink">
+                          Add a delivery address first
+                        </p>
+                        <p className="mt-1 text-[11px] leading-relaxed text-muted">
+                          We need your delivery location to calculate the exact total before you pay via UPI.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingAddr(null);
+                            setAddrModalOpen(true);
+                          }}
+                          className="mt-3 inline-flex items-center justify-center gap-1.5 rounded-full bg-vermilion px-4 py-2 text-xs font-bold text-white transition active:scale-95"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                          Add delivery address
+                        </button>
+                      </div>
+                    ) : upiId ? (
                       <>
                         <div className="flex flex-col items-center text-center">
                           <img
@@ -645,13 +673,41 @@ export default function CheckoutPage() {
                           </p>
                         </div>
 
-                        <a
-                          href={upiLink}
-                          className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full bg-matcha py-2.5 text-xs font-bold text-white shadow-soft transition active:scale-[0.98]"
-                        >
-                          <Smartphone className="h-4 w-4" />
-                          Open UPI App to Pay {formatINR(total)}
-                        </a>
+                        <div className="mt-3">
+                          <div className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-muted">
+                            Choose your UPI app
+                          </div>
+                          <div className="grid grid-cols-3 gap-2">
+                            <a
+                              href={gpayLink}
+                              className="inline-flex items-center justify-center rounded-xl border border-line bg-surface py-2 text-xs font-bold text-ink transition hover:border-ink/40 active:scale-95"
+                            >
+                              GPay
+                            </a>
+                            <a
+                              href={phonepeLink}
+                              className="inline-flex items-center justify-center rounded-xl border border-line bg-surface py-2 text-xs font-bold text-ink transition hover:border-ink/40 active:scale-95"
+                            >
+                              PhonePe
+                            </a>
+                            <a
+                              href={paytmLink}
+                              className="inline-flex items-center justify-center rounded-xl border border-line bg-surface py-2 text-xs font-bold text-ink transition hover:border-ink/40 active:scale-95"
+                            >
+                              Paytm
+                            </a>
+                          </div>
+                          <a
+                            href={upiLink}
+                            className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-full bg-matcha py-2.5 text-xs font-bold text-white shadow-soft transition active:scale-[0.98]"
+                          >
+                            <Smartphone className="h-4 w-4" />
+                            Any Other UPI App · {formatINR(total)}
+                          </a>
+                          <p className="mt-1.5 text-center text-[10px] text-muted">
+                            If scanning the QR opens WhatsApp, open your scanner inside GPay, PhonePe, or Paytm directly.
+                          </p>
+                        </div>
 
                         <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 py-2">
                           <div className="min-w-0">
@@ -720,7 +776,7 @@ export default function CheckoutPage() {
 
             <button
               type="submit"
-              disabled={submitting || !isOpenNow || hasUnavailableItem}
+              disabled={submitting || !isOpenNow || hasUnavailableItem || needsAddress}
               className="tabular-nums mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-vermilion py-3.5 text-sm font-bold text-white shadow-soft transition-all duration-200 ease-spring hover:bg-vermilion-dark active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-muted/40"
             >
               {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
@@ -728,6 +784,8 @@ export default function CheckoutPage() {
                 ? 'Sending to kitchen...'
                 : !isOpenNow
                 ? 'Kitchen currently closed'
+                : needsAddress
+                ? 'Add delivery address to continue'
                 : `Place order  ·  ${formatINR(total)}`}
             </button>
           </form>
