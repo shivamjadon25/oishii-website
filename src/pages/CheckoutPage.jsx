@@ -2,7 +2,10 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
+  Banknote,
   Bike,
+  Check,
+  Copy,
   Loader2,
   MapPin,
   Minus,
@@ -10,6 +13,7 @@ import {
   Phone,
   Plus,
   ShoppingBag,
+  Smartphone,
   Store,
   Trash2,
 } from 'lucide-react';
@@ -18,6 +22,29 @@ import DietBadge from '../components/DietBadge';
 import { useStore } from '../context/StoreContext';
 import { placeOrder } from '../lib/api';
 import { formatINR } from '../lib/format';
+
+function computeDistanceKm(a, b) {
+  if (
+    !a ||
+    !b ||
+    typeof a.lat !== 'number' ||
+    typeof a.lng !== 'number' ||
+    typeof b.lat !== 'number' ||
+    typeof b.lng !== 'number'
+  ) {
+    return null;
+  }
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(b.lat - a.lat);
+  const dLng = toRad(b.lng - a.lng);
+  const sinLat = Math.sin(dLat / 2);
+  const sinLng = Math.sin(dLng / 2);
+  const h =
+    sinLat * sinLat +
+    Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * sinLng * sinLng;
+  return Number((2 * R * Math.asin(Math.sqrt(h))).toFixed(2));
+}
 
 export default function CheckoutPage() {
   const navigate = useNavigate();
@@ -49,6 +76,10 @@ export default function CheckoutPage() {
   const [addrModalOpen, setAddrModalOpen] = useState(false);
   const [editingAddr, setEditingAddr] = useState(null);
 
+  const [paymentMethod, setPaymentMethod] = useState('COD');
+  const [upiRef, setUpiRef] = useState('');
+  const [copiedUpi, setCopiedUpi] = useState(false);
+
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
@@ -64,8 +95,48 @@ export default function CheckoutPage() {
   const selectedAddress =
     addresses.find((a) => a.id === selectedAddressId) || defaultAddr || null;
 
-  const deliveryFee = 0;
-  const total = cartSubtotal + (fulfillment === 'pickup' ? 0 : deliveryFee);
+  const activeCity = settings?.serviceCities?.[0] || null;
+  const deliveryRatePerKm = Math.max(0, Number(settings?.deliveryRatePerKm ?? 10) || 0);
+  const minDeliveryFee = Math.max(0, Number(settings?.minDeliveryFee ?? 0) || 0);
+  const upiId = String(settings?.upiId || '').trim();
+  const upiName = String(settings?.upiName || 'Oishii Cloud Box').trim();
+
+  const distanceKm =
+    fulfillment === 'pickup'
+      ? 0
+      : computeDistanceKm(selectedAddress?.coords, activeCity);
+
+  const deliveryFee =
+    fulfillment === 'pickup'
+      ? 0
+      : distanceKm !== null
+      ? Math.max(minDeliveryFee, Math.round(distanceKm * deliveryRatePerKm))
+      : minDeliveryFee;
+
+  const total = cartSubtotal + deliveryFee;
+
+  const upiLink = upiId
+    ? `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(
+        upiName
+      )}&am=${total.toFixed(2)}&cu=INR&tn=${encodeURIComponent('Oishii Cloud Box Order')}`
+    : '';
+
+  const upiQrUrl = upiLink
+    ? `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(
+        upiLink
+      )}`
+    : '';
+
+  async function handleCopyUpi() {
+    if (!upiId) return;
+    try {
+      await navigator.clipboard.writeText(upiId);
+      setCopiedUpi(true);
+      window.setTimeout(() => setCopiedUpi(false), 1800);
+    } catch {
+      // ignore clipboard errors
+    }
+  }
 
   const hasUnavailableItem = cart.some((item) => {
     const live = dishMap.get(item.dishId);
@@ -100,7 +171,6 @@ export default function CheckoutPage() {
 
     const cleanName = recipientName.trim();
     const cleanPhone = deliveryPhone.trim();
-    const activeCity = settings?.serviceCities?.[0];
 
     if (!cleanName || cleanPhone.replace(/\D/g, '').length < 10) {
       setError('Please enter your name and a valid delivery phone number.');
@@ -109,6 +179,11 @@ export default function CheckoutPage() {
 
     if (fulfillment === 'delivery' && !selectedAddress) {
       setError('Please add or select a delivery address.');
+      return;
+    }
+
+    if (paymentMethod === 'UPI' && !upiId) {
+      setError('UPI is not configured yet. Please select Cash on Delivery (COD).');
       return;
     }
 
@@ -135,9 +210,14 @@ export default function CheckoutPage() {
         customerName: cleanName,
         customerPhone: cleanPhone,
         deliveryAddress: cleanAddress,
+        ...(selectedAddress?.coords && fulfillment === 'delivery'
+          ? { customerCoords: selectedAddress.coords }
+          : {}),
+        ...(distanceKm !== null ? { distanceKm } : {}),
         fulfillment,
-        paymentMethod: 'COD',
-        deliveryFee: 0,
+        paymentMethod,
+        ...(paymentMethod === 'UPI' && upiRef.trim() ? { upiRef: upiRef.trim() } : {}),
+        deliveryFee,
         items: cart.map((item) => ({
           dishId: item.dishId,
           name: item.name,
@@ -291,10 +371,28 @@ export default function CheckoutPage() {
                   {formatINR(cartSubtotal)}
                 </span>
               </div>
-              <div className="flex justify-between text-muted">
-                <span>{fulfillment === 'pickup' ? 'Self pickup' : 'Delivery fee'}</span>
-                <span className="font-semibold text-matcha">Free</span>
+              <div className="flex justify-between gap-2 text-muted">
+                <span>
+                  {fulfillment === 'pickup' ? 'Self pickup' : 'Delivery fee'}
+                  {fulfillment !== 'pickup' && distanceKm !== null && (
+                    <span className="ml-1 text-[11px] opacity-80">
+                      ({distanceKm} km × {formatINR(deliveryRatePerKm)}/km)
+                    </span>
+                  )}
+                </span>
+                {deliveryFee === 0 ? (
+                  <span className="font-semibold text-matcha">Free</span>
+                ) : (
+                  <span className="tabular-nums font-medium text-ink">
+                    {formatINR(deliveryFee)}
+                  </span>
+                )}
               </div>
+              {fulfillment !== 'pickup' && distanceKm === null && deliveryRatePerKm > 0 && (
+                <p className="text-[11px] text-amber-700 dark:text-amber-300">
+                  Pin your exact location on the address to calculate distance-based delivery fee.
+                </p>
+              )}
             </div>
 
             <div className="receipt-edge my-4" />
@@ -490,6 +588,128 @@ export default function CheckoutPage() {
                   </p>
                 </div>
               )}
+
+              {/* Payment Method Selector */}
+              <div className="border-t border-line/70 pt-4">
+                <span className="block text-xs font-semibold text-muted">
+                  Payment method
+                </span>
+                <div className="relative mt-2 grid grid-cols-2 rounded-full bg-paper-deep p-1">
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute bottom-1 left-0 top-1 w-[calc(50%-4px)] rounded-full bg-ink shadow-pill transition-transform duration-300 ease-spring"
+                    style={{
+                      transform:
+                        paymentMethod === 'UPI'
+                          ? 'translateX(calc(100% + 4px))'
+                          : 'translateX(4px)',
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMethod('COD')}
+                    className={`relative z-10 flex items-center justify-center gap-2 rounded-full py-2.5 text-sm font-semibold transition-colors ${
+                      paymentMethod === 'COD' ? 'text-paper' : 'text-muted hover:text-ink'
+                    }`}
+                  >
+                    <Banknote className="h-4 w-4" />
+                    COD
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMethod('UPI')}
+                    className={`relative z-10 flex items-center justify-center gap-2 rounded-full py-2.5 text-sm font-semibold transition-colors ${
+                      paymentMethod === 'UPI' ? 'text-paper' : 'text-muted hover:text-ink'
+                    }`}
+                  >
+                    <Smartphone className="h-4 w-4" />
+                    UPI
+                  </button>
+                </div>
+
+                {paymentMethod === 'UPI' && (
+                  <div className="mt-3 rounded-2xl border border-line bg-paper p-4">
+                    {upiId ? (
+                      <>
+                        <div className="flex flex-col items-center text-center">
+                          <img
+                            src={upiQrUrl}
+                            alt={`UPI QR code for ${formatINR(total)}`}
+                            className="h-40 w-40 rounded-xl border border-line bg-white p-2"
+                          />
+                          <p className="mt-2.5 text-xs font-medium text-muted">
+                            Pay exact amount:{' '}
+                            <span className="tabular-nums font-bold text-ink">
+                              {formatINR(total)}
+                            </span>
+                          </p>
+                        </div>
+
+                        <a
+                          href={upiLink}
+                          className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-full bg-matcha py-2.5 text-xs font-bold text-white shadow-soft transition active:scale-[0.98]"
+                        >
+                          <Smartphone className="h-4 w-4" />
+                          Open UPI App to Pay {formatINR(total)}
+                        </a>
+
+                        <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 py-2">
+                          <div className="min-w-0">
+                            <div className="text-[10px] font-semibold uppercase tracking-wider text-muted">
+                              UPI ID
+                            </div>
+                            <div className="truncate text-xs font-bold text-ink">
+                              {upiId}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={handleCopyUpi}
+                            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-paper-deep px-2.5 py-1 text-[11px] font-bold text-ink transition active:scale-95"
+                          >
+                            {copiedUpi ? (
+                              <>
+                                <Check className="h-3 w-3 text-matcha" />
+                                Copied
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3 w-3" />
+                                Copy
+                              </>
+                            )}
+                          </button>
+                        </div>
+
+                        <div className="mt-3">
+                          <label
+                            htmlFor="upi-ref"
+                            className="block text-[11px] font-semibold text-muted"
+                          >
+                            UTR / Reference ID (optional)
+                          </label>
+                          <input
+                            id="upi-ref"
+                            type="text"
+                            value={upiRef}
+                            onChange={(e) => setUpiRef(e.target.value)}
+                            placeholder="Last digits of transaction ID"
+                            className="mt-1 w-full rounded-xl border border-line bg-surface px-3 py-2 text-xs text-ink focus:border-ink focus:outline-none"
+                          />
+                        </div>
+
+                        <p className="mt-2.5 text-[11px] leading-relaxed text-muted">
+                          After paying, tap <strong className="text-ink">Place order</strong> below. The owner will manually verify your UPI payment along with order confirmation.
+                        </p>
+                      </>
+                    ) : (
+                      <p className="text-xs font-medium text-amber-800 dark:text-amber-300">
+                        UPI ID is not configured yet in the Owner App. Please choose Cash on Delivery (COD) for now.
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
 
             {error && (
