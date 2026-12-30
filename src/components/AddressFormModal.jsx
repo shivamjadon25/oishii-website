@@ -21,80 +21,55 @@ async function reverseGeocode(lat, lng) {
   }
 }
 
-async function searchPlaces(query, biasCoords) {
+async function searchPlaces(query, biasCoords, signal) {
   const clean = query.trim();
   if (!clean) return { results: [], error: '' };
 
   const lat = Number(biasCoords?.lat) || DEFAULT_CENTER.lat;
   const lng = Number(biasCoords?.lng) || DEFAULT_CENTER.lng;
 
-  // 1) Try Photon (fast OSM autocomplete, great for partial Indian addresses)
-  try {
-    const photonUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(
-      clean
-    )}&limit=6&lang=en&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`;
-    const resp = await fetch(photonUrl, { headers: { Accept: 'application/json' } });
-    if (resp.ok) {
-      const data = await resp.json();
-      const features = Array.isArray(data?.features) ? data.features : [];
-      const mapped = features
-        .filter((f) => Array.isArray(f?.geometry?.coordinates))
-        .map((f, idx) => {
-          const [lon, fLat] = f.geometry.coordinates;
-          const p = f.properties || {};
-          const parts = [
-            p.name,
-            p.street,
-            p.district || p.suburb || p.locality,
-            p.city || p.county,
-            p.state,
-            p.postcode,
-          ].filter(Boolean);
-          const uniqueParts = [...new Set(parts)];
-          return {
-            place_id: `ph-${p.osm_id || idx}-${fLat}-${lon}`,
-            lat: Number(fLat),
-            lon: Number(lon),
-            title: p.name || uniqueParts[0] || clean,
-            display_name: uniqueParts.join(', ') || clean,
-          };
-        });
-      if (mapped.length > 0) {
-        return { results: mapped, error: '' };
-      }
-    }
-  } catch {
-    // fall through to Nominatim
-  }
+  // Viewbox around the kitchen city (~30km radius) to prioritize nearby results first
+  const delta = 0.3;
+  const viewbox = `${(lng - delta).toFixed(4)},${(lat + delta).toFixed(4)},${(
+    lng + delta
+  ).toFixed(4)},${(lat - delta).toFixed(4)}`;
 
-  // 2) Fallback: Nominatim scoped to India
   try {
-    const hasIndiaHint = /india|agra|delhi|mumbai|jaipur|lucknow|noida|gurgaon/i.test(
-      clean
-    );
-    const nomQuery = hasIndiaHint ? clean : `${clean}, India`;
     const resp = await fetch(
-      `https://nominatim.openstreetmap.org/search?format=json&countrycodes=in&q=${encodeURIComponent(
-        nomQuery
-      )}&limit=6&addressdetails=1`,
-      { headers: { Accept: 'application/json' } }
+      `https://nominatim.openstreetmap.org/search?format=json&countrycodes=in&viewbox=${encodeURIComponent(
+        viewbox
+      )}&q=${encodeURIComponent(clean)}&limit=8&addressdetails=1`,
+      {
+        headers: { Accept: 'application/json' },
+        signal,
+      }
     );
     if (!resp.ok) {
       return {
         results: [],
-        error: 'Location search is temporarily busy. Try again or tap on the map.',
+        error: 'Location search is temporarily busy. Please tap on the map.',
       };
     }
     const data = await resp.json();
-    const mapped = (Array.isArray(data) ? data : []).map((item) => ({
-      place_id: String(item.place_id),
-      lat: Number(item.lat),
-      lon: Number(item.lon),
-      title: String(item.display_name || '').split(',')[0] || clean,
-      display_name: item.display_name || clean,
-    }));
+    const seen = new Set();
+    const mapped = [];
+    for (const item of Array.isArray(data) ? data : []) {
+      const display = String(item.display_name || '').trim();
+      const key = display.toLowerCase();
+      if (!display || seen.has(key)) continue;
+      seen.add(key);
+      mapped.push({
+        place_id: String(item.place_id),
+        lat: Number(item.lat),
+        lon: Number(item.lon),
+        title: item.name || display.split(',')[0] || clean,
+        display_name: display,
+      });
+      if (mapped.length >= 6) break;
+    }
     return { results: mapped, error: '' };
-  } catch {
+  } catch (err) {
+    if (err?.name === 'AbortError') return { aborted: true, results: [], error: '' };
     return {
       results: [],
       error: 'Could not reach location search. Check internet or tap on the map.',
@@ -118,6 +93,7 @@ export default function AddressFormModal({
   const lastInitialIdRef = useRef(null);
   const geocodeReqIdRef = useRef(0);
   const searchReqIdRef = useRef(0);
+  const searchAbortRef = useRef(null);
   const manualAddressEditRef = useRef(false);
 
   const [label, setLabel] = useState('Home');
@@ -252,6 +228,10 @@ export default function AddressFormModal({
   const runSearch = useCallback(
     async (rawQuery) => {
       const q = rawQuery.trim();
+      if (searchAbortRef.current) {
+        searchAbortRef.current.abort();
+        searchAbortRef.current = null;
+      }
       if (!q) {
         searchReqIdRef.current += 1;
         setSearchResults([]);
@@ -260,12 +240,18 @@ export default function AddressFormModal({
         setSearching(false);
         return;
       }
+      const controller = new AbortController();
+      searchAbortRef.current = controller;
       const reqId = ++searchReqIdRef.current;
       setSearching(true);
       setSearchEmpty(false);
       setSearchError('');
-      const { results, error: err } = await searchPlaces(q, defaultCoords || coords);
-      if (reqId !== searchReqIdRef.current) return;
+      const { results, error: err, aborted } = await searchPlaces(
+        q,
+        defaultCoords || coords,
+        controller.signal
+      );
+      if (aborted || reqId !== searchReqIdRef.current) return;
       setSearchResults(results);
       setSearchError(err);
       setSearchEmpty(!err && results.length === 0);
@@ -274,21 +260,24 @@ export default function AddressFormModal({
     [defaultCoords, coords]
   );
 
-  // Live debounced autocomplete while typing
+  // Live debounced autocomplete while typing (shows dropdown directly)
   useEffect(() => {
     if (!open) return;
     const q = searchQuery.trim();
     if (q.length < 3) {
-      if (q.length === 0) {
-        setSearchResults([]);
-        setSearchEmpty(false);
-        setSearchError('');
+      if (searchAbortRef.current) {
+        searchAbortRef.current.abort();
+        searchAbortRef.current = null;
       }
+      setSearchResults([]);
+      setSearchEmpty(false);
+      setSearchError('');
+      setSearching(false);
       return;
     }
     const timer = window.setTimeout(() => {
       runSearch(q);
-    }, 350);
+    }, 300);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, searchQuery]);
@@ -448,79 +437,89 @@ export default function AddressFormModal({
 
         {/* Scrollable Body */}
         <div className="overflow-y-auto px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-4 sm:px-6">
-          {/* Search + GPS Row */}
-          <form onSubmit={handleSearch} className="relative flex gap-2">
-            <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search area, street, landmark..."
-                className="w-full rounded-xl border border-line bg-paper py-2 pl-9 pr-8 text-base text-ink focus:border-vermilion focus:outline-none focus:ring-2 focus:ring-vermilion/20 sm:text-sm"
-              />
-              {searching && (
-                <Loader2 className="absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted" />
-              )}
-              {!searching && searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearchQuery('');
-                    setSearchResults([]);
-                    setSearchEmpty(false);
-                    setSearchError('');
-                  }}
-                  aria-label="Clear search"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-muted hover:text-ink"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              )}
-            </div>
-            <button
-              type="submit"
-              disabled={searching}
-              className="shrink-0 rounded-xl bg-ink px-3.5 py-2 text-xs font-semibold text-paper hover:bg-ink/90 disabled:opacity-60"
-            >
-              {searching ? '…' : 'Find'}
-            </button>
-          </form>
+          {/* Search + Live Dropdown Row */}
+          <div className="relative z-[500]">
+            <form onSubmit={handleSearch} className="relative flex gap-2">
+              <div className="relative flex-1">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+                <input
+                  type="text"
+                  autoComplete="off"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Type area, colony, landmark..."
+                  className="w-full rounded-xl border border-line bg-paper py-2.5 pl-9 pr-8 text-base text-ink focus:border-vermilion focus:outline-none focus:ring-2 focus:ring-vermilion/20 sm:text-sm"
+                />
+                {searching && (
+                  <span className="pointer-events-none absolute right-2.5 top-1/2 flex -translate-y-1/2 items-center justify-center">
+                    <Loader2 className="h-4 w-4 animate-spin text-muted" />
+                  </span>
+                )}
+                {!searching && searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (searchAbortRef.current) searchAbortRef.current.abort();
+                      setSearchQuery('');
+                      setSearchResults([]);
+                      setSearchEmpty(false);
+                      setSearchError('');
+                    }}
+                    aria-label="Clear search"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-0.5 text-muted hover:text-ink"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+              <button
+                type="submit"
+                disabled={searching}
+                className="shrink-0 rounded-xl bg-ink px-3.5 py-2 text-xs font-semibold text-paper hover:bg-ink/90 disabled:opacity-60"
+              >
+                {searching ? '…' : 'Find'}
+              </button>
+            </form>
 
-          {searchError && (
-            <p className="mt-2 rounded-xl border border-amber-300/70 bg-amber-50 px-3 py-2 text-xs text-amber-950">
-              {searchError}
-            </p>
-          )}
-
-          {searchEmpty && (
-            <p className="mt-2 rounded-xl border border-line bg-paper px-3 py-2 text-xs text-muted">
-              No matching location found. Try adding your city (e.g. Agra) or tap directly on the map below.
-            </p>
-          )}
-
-          {searchResults.length > 0 && (
-            <div className="mt-2 max-h-56 divide-y divide-line overflow-y-auto rounded-xl border border-line bg-surface shadow-sm">
-              {searchResults.map((item) => (
-                <button
-                  key={item.place_id}
-                  type="button"
-                  onClick={() => handleSelectSearchResult(item)}
-                  className="flex w-full items-start gap-2.5 px-3 py-2.5 text-left text-xs text-ink transition hover:bg-paper"
-                >
-                  <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-vermilion" />
-                  <div className="min-w-0">
-                    {item.title && (
-                      <div className="truncate font-bold text-ink">{item.title}</div>
-                    )}
-                    <div className="line-clamp-2 text-[11px] text-muted">
-                      {item.display_name}
-                    </div>
+            {(searchResults.length > 0 || searchEmpty || searchError) && (
+              <div className="absolute left-0 right-0 top-full z-[600] mt-1.5 max-h-60 overflow-y-auto rounded-2xl border border-line bg-surface shadow-2xl">
+                {searchError && (
+                  <div className="px-3.5 py-3 text-xs font-medium text-amber-800 dark:text-amber-300">
+                    {searchError}
                   </div>
-                </button>
-              ))}
-            </div>
-          )}
+                )}
+
+                {searchEmpty && (
+                  <div className="px-3.5 py-3 text-xs text-muted">
+                    No matching location found. Try adding your city (e.g. Agra) or tap on the map.
+                  </div>
+                )}
+
+                {searchResults.length > 0 && (
+                  <div className="divide-y divide-line">
+                    {searchResults.map((item) => (
+                      <button
+                        key={item.place_id}
+                        type="button"
+                        onClick={() => handleSelectSearchResult(item)}
+                        className="flex w-full items-start gap-2.5 px-3.5 py-2.5 text-left text-xs text-ink transition hover:bg-paper"
+                      >
+                        <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-vermilion" />
+                        <div className="min-w-0">
+                          {item.title && (
+                            <div className="truncate font-bold text-ink">{item.title}</div>
+                          )}
+                          <div className="line-clamp-2 text-[11px] text-muted">
+                            {item.display_name}
+                          </div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
 
           {/* Interactive Map */}
           <div className="relative mt-3 overflow-hidden rounded-2xl border border-line bg-line/40">
