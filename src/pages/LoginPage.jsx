@@ -128,7 +128,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-[100dvh] bg-paper lg:grid lg:grid-cols-[1.08fr_1fr]">
+    <div className="flex min-h-[100dvh] flex-col bg-paper lg:grid lg:grid-cols-[1.08fr_1fr]">
       {/* Desktop Warm Lacquer Brand Panel */}
       <aside className="relative hidden flex-col justify-between overflow-hidden bg-vermilion p-12 text-white lg:flex">
         <div
@@ -187,16 +187,47 @@ export default function LoginPage() {
         </div>
       </aside>
 
+      {/* Mobile Compact Vermilion Brand Banner */}
+      <div className="pt-safe relative overflow-hidden rounded-b-[2rem] bg-vermilion px-6 pb-8 pt-6 text-white shadow-soft lg:hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-14 -top-14 h-44 w-44 rounded-full bg-white/10"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-12 -left-10 h-32 w-32 rounded-full bg-ink/15"
+        />
+
+        <div className="relative flex items-center gap-2.5">
+          <span className="font-jp rounded border border-white/50 px-2 py-0.5 text-[11px] font-bold tracking-wider">
+            おいしい
+          </span>
+          <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/85">
+            {activeCity || 'Agra'} Cloud Kitchen
+          </span>
+        </div>
+
+        <div className="relative mt-6 flex items-center gap-4">
+          <BucketLoader size={76} label="Oishii Cloud Box" />
+          <div className="min-w-0">
+            <h1 className="font-display text-3xl font-extrabold leading-[1.06] tracking-tight">
+              Bole Toh,
+              <br />
+              Delicious!
+            </h1>
+          </div>
+        </div>
+        <p className="relative mt-3 max-w-xs text-xs leading-relaxed text-white/85">
+          100% pure veg boxes cooked fresh to order, delivered hot with live kitchen tracking.
+        </p>
+      </div>
+
       {/* Sign-In Panel */}
-      <main className="flex min-h-[100dvh] flex-col items-center justify-center px-5 py-10 sm:px-8">
+      <main className="flex flex-1 flex-col items-center justify-center px-5 py-10 sm:px-8 lg:min-h-[100dvh]">
         <div className="animate-fade-up w-full max-w-sm">
           {step === 'google' ? (
             <div className="text-center">
-              <div className="mx-auto flex h-36 w-36 items-center justify-center lg:hidden">
-                <BrandLogo className="h-full w-full shadow-none" rounded="rounded-2xl" />
-              </div>
-
-              <div className="mt-3 hidden text-left lg:block">
+              <div className="hidden text-left lg:block">
                 <span className="font-display text-3xl font-extrabold tracking-tight text-ink">
                   Oishii Cloud Box<span className="text-vermilion">.</span>
                 </span>
@@ -205,7 +236,7 @@ export default function LoginPage() {
                 </p>
               </div>
 
-              <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-[11px] font-medium lg:hidden">
+              <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] font-medium lg:hidden">
                 {settings && (
                   <span
                     className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-semibold ${
