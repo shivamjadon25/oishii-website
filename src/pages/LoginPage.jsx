@@ -4,6 +4,7 @@ import BrandLogo from '../components/BrandLogo';
 import BucketLoader from '../components/BucketLoader';
 import PoweredBy from '../components/PoweredBy';
 import { useStore } from '../context/StoreContext';
+import { useTheme } from '../context/ThemeContext';
 import { googleSignIn } from '../lib/api';
 import { formatTime12h } from '../lib/format';
 
@@ -12,6 +13,7 @@ const GOOGLE_CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim();
 export default function LoginPage() {
   const { isAuthenticated, user, settings, isOpenNow, completeSignIn, saveProfile } =
     useStore();
+  const { isDark } = useTheme();
   const googleBtnRef = useRef(null);
 
   const needsProfile =
@@ -76,7 +78,7 @@ export default function LoginPage() {
       );
       googleBtnRef.current.innerHTML = '';
       window.google.accounts.id.renderButton(googleBtnRef.current, {
-        theme: 'outline',
+        theme: isDark ? 'filled_black' : 'outline',
         size: 'large',
         shape: 'pill',
         text: 'continue_with',
@@ -98,7 +100,7 @@ export default function LoginPage() {
     return () => {
       cancelled = true;
     };
-  }, [step, completeSignIn]);
+  }, [step, completeSignIn, isDark]);
 
   async function handleCompleteProfile(e) {
     e.preventDefault();
@@ -230,7 +232,11 @@ export default function LoginPage() {
 
               <div className="mt-8 flex flex-col items-center lg:items-start">
                 {GOOGLE_CLIENT_ID ? (
-                  <div ref={googleBtnRef} className="min-h-[44px]" />
+                  <div
+                    ref={googleBtnRef}
+                    className="min-h-[44px] overflow-hidden rounded-full"
+                    style={{ colorScheme: 'light' }}
+                  />
                 ) : (
                   <div className="w-full rounded-2xl border border-amber-300/70 bg-amber-50 p-3.5 text-xs text-amber-950">
                     Google Sign-In is not configured.
