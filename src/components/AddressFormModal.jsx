@@ -455,7 +455,7 @@ export default function AddressFormModal({
         {/* Scrollable Body */}
         <div className="overflow-y-auto px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-4 sm:px-6">
           {/* Search + Live Dropdown Row */}
-          <div className="relative z-[500]">
+          <div className="relative z-[1100]">
             <form onSubmit={handleSearch} className="relative flex gap-2">
               <div className="relative flex-1">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
@@ -499,7 +499,7 @@ export default function AddressFormModal({
             </form>
 
             {(searchResults.length > 0 || searchEmpty || searchError) && (
-              <div className="absolute left-0 right-0 top-full z-[600] mt-1.5 max-h-60 overflow-y-auto rounded-2xl border border-line bg-surface shadow-2xl">
+              <div className="absolute left-0 right-0 top-full z-[1200] mt-1.5 max-h-60 overflow-y-auto rounded-2xl border border-line bg-surface shadow-2xl">
                 {searchError && (
                   <div className="px-3.5 py-3 text-xs font-medium text-amber-800 dark:text-amber-300">
                     {searchError}
@@ -539,7 +539,7 @@ export default function AddressFormModal({
           </div>
 
           {/* Interactive Map */}
-          <div className="relative mt-3 overflow-hidden rounded-2xl border border-line bg-line/40">
+          <div className="relative isolate z-0 mt-3 overflow-hidden rounded-2xl border border-line bg-line/40">
             <div ref={mapContainerRef} className="h-48 w-full sm:h-52" />
             {(locating || geocoding) && (
               <div className="pointer-events-none absolute inset-0 z-[400] flex items-center justify-center bg-paper/60 backdrop-blur-[2px]">

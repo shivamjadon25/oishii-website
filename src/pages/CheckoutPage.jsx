@@ -79,6 +79,7 @@ export default function CheckoutPage() {
   const [paymentMethod, setPaymentMethod] = useState('COD');
   const [upiRef, setUpiRef] = useState('');
   const [copiedUpi, setCopiedUpi] = useState(false);
+  const [upiNotice, setUpiNotice] = useState('');
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -139,10 +140,40 @@ export default function CheckoutPage() {
     try {
       await navigator.clipboard.writeText(upiId);
       setCopiedUpi(true);
+      setUpiNotice('');
       window.setTimeout(() => setCopiedUpi(false), 1800);
     } catch {
       // ignore clipboard errors
     }
+  }
+
+  function handleOpenUpiApp(url, appName) {
+    if (!url) return;
+    setUpiNotice('');
+
+    let appOpened = false;
+    const markOpened = () => {
+      appOpened = true;
+    };
+
+    const onVisibility = () => {
+      if (document.hidden) markOpened();
+    };
+
+    window.addEventListener('blur', markOpened, { once: true });
+    document.addEventListener('visibilitychange', onVisibility);
+
+    window.location.href = url;
+
+    window.setTimeout(() => {
+      window.removeEventListener('blur', markOpened);
+      document.removeEventListener('visibilitychange', onVisibility);
+      if (!appOpened && !document.hidden) {
+        setUpiNotice(
+          `${appName} is not available on this device. Please scan the QR code or copy the UPI ID to pay.`
+        );
+      }
+    }, 1500);
   }
 
   const hasUnavailableItem = cart.some((item) => {
@@ -678,34 +709,43 @@ export default function CheckoutPage() {
                             Choose your UPI app
                           </div>
                           <div className="grid grid-cols-3 gap-2">
-                            <a
-                              href={gpayLink}
+                            <button
+                              type="button"
+                              onClick={() => handleOpenUpiApp(gpayLink, 'GPay')}
                               className="inline-flex items-center justify-center rounded-xl border border-line bg-surface py-2 text-xs font-bold text-ink transition hover:border-ink/40 active:scale-95"
                             >
                               GPay
-                            </a>
-                            <a
-                              href={phonepeLink}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleOpenUpiApp(phonepeLink, 'PhonePe')}
                               className="inline-flex items-center justify-center rounded-xl border border-line bg-surface py-2 text-xs font-bold text-ink transition hover:border-ink/40 active:scale-95"
                             >
                               PhonePe
-                            </a>
-                            <a
-                              href={paytmLink}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleOpenUpiApp(paytmLink, 'Paytm')}
                               className="inline-flex items-center justify-center rounded-xl border border-line bg-surface py-2 text-xs font-bold text-ink transition hover:border-ink/40 active:scale-95"
                             >
                               Paytm
-                            </a>
+                            </button>
                           </div>
-                          <a
-                            href={upiLink}
+                          <button
+                            type="button"
+                            onClick={() => handleOpenUpiApp(upiLink, 'A UPI app')}
                             className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-full bg-matcha py-2.5 text-xs font-bold text-white shadow-soft transition active:scale-[0.98]"
                           >
                             <Smartphone className="h-4 w-4" />
                             Any Other UPI App · {formatINR(total)}
-                          </a>
+                          </button>
+                          {upiNotice && (
+                            <p className="mt-2 rounded-xl border border-amber-300/60 bg-amber-50 px-3 py-2 text-[11px] font-medium text-amber-950 dark:border-amber-500/30 dark:bg-amber-950/30 dark:text-amber-200">
+                              {upiNotice}
+                            </p>
+                          )}
                           <p className="mt-1.5 text-center text-[10px] text-muted">
-                            If scanning the QR opens WhatsApp, open your scanner inside GPay, PhonePe, or Paytm directly.
+                            If scanning opens WhatsApp, clear WhatsApp&apos;s default in phone Settings → Apps → WhatsApp → Open by default.
                           </p>
                         </div>
 
