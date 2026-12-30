@@ -234,7 +234,7 @@ export default function LoginPage() {
                 {GOOGLE_CLIENT_ID ? (
                   <div
                     ref={googleBtnRef}
-                    className="min-h-[44px] overflow-hidden rounded-full"
+                    className="inline-flex h-[40px] items-center justify-center overflow-hidden rounded-full"
                     style={{ colorScheme: 'light' }}
                   />
                 ) : (
@@ -320,8 +320,8 @@ export default function LoginPage() {
               </button>
             </form>
           )}
+          <PoweredBy className="mt-10 text-center lg:text-left" />
         </div>
-        <PoweredBy className="mt-10" />
       </main>
     </div>
   );
